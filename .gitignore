@@ -1,0 +1,33 @@
+# Unity generates these folders for each checkout.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Generated IDE project files and local settings.
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.userprefs
+*.pidb
+
+# Local credentials and tool configuration.
+.env
+.env.*
+!.env.example
+/.codex/
+/.agents/
+/.mcp.json
+
+# Blender backups and operating-system files.
+*.blend[0-9]*
+.DS_Store
+Thumbs.db

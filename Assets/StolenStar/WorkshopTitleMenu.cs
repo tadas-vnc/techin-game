@@ -1,0 +1,550 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+[Serializable]
+public sealed class WorkshopTitleCameraPose
+{
+    public int version;
+    public Vector3 position;
+    public Quaternion rotation;
+    public float fieldOfView;
+    public bool orthographic;
+    public float orthographicSize;
+
+    public static WorkshopTitleCameraPose Read(Camera camera) => new()
+    {
+        position = camera.transform.position,
+        rotation = camera.transform.rotation,
+        fieldOfView = camera.fieldOfView,
+        orthographic = camera.orthographic,
+        orthographicSize = camera.orthographicSize
+    };
+
+    public void Apply(Camera camera)
+    {
+        camera.transform.SetPositionAndRotation(position, rotation);
+        camera.fieldOfView = fieldOfView;
+        camera.orthographic = orthographic;
+        camera.orthographicSize = orthographicSize;
+    }
+}
+
+internal sealed class WorkshopTitleMenu : MonoBehaviour
+{
+    private const string SaveKey = "StolenStar.WorkshopCheckpoint";
+    private const string AudioKey = "StolenStar.Audio.";
+    private static readonly Color Cream = new(0.985f, 0.951f, 0.87f);
+    private static readonly Color Muted = new(0.75f, 0.825f, 0.86f);
+    private static readonly Color Gold = new(0.93f, 0.77f, 0.47f);
+    private static readonly Color Navy = new(0.074f, 0.12f, 0.18f, 0.95f);
+
+    private readonly string[] channelLabels = { "Background Music", "Ambience", "Sound Effects" };
+    private readonly string[] channelKeys = { "BGM", "Ambience", "SFX" };
+    private readonly float[] defaultVolumes = { 0.56f, 0.33f, 0.68f };
+    private readonly AudioSource[] audioChannels = new AudioSource[3];
+    private Camera gameCamera;
+    private WorkshopTitleCameraPose gameplayView;
+    private Transform player;
+    private Vector3 spawnPosition;
+    private Quaternion spawnRotation;
+    private GameObject menuCanvas;
+    private RectTransform main;
+    private RectTransform settings;
+    private Button newGameButton;
+    private Button settingsButton;
+    private Button settingsBackButton;
+    private Text status;
+    private Font serif;
+    private Font sans;
+    private Sprite buttonSprite;
+    private Sprite speakerOn;
+    private Sprite speakerOff;
+    private WorkshopTitleNight night;
+    private WorkshopTitleSnow snow;
+    private bool switching;
+    private bool playing;
+
+    [Serializable]
+    private sealed class Checkpoint
+    {
+        public int version;
+        public Vector3 position;
+        public Quaternion rotation;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void OpenAtStartup()
+    {
+        var camera = Camera.main;
+        if (camera != null && camera.gameObject.scene.path == "Assets/Scenes/WorkshopExterior.unity")
+            new GameObject("Workshop Title Menu").AddComponent<WorkshopTitleMenu>().Show(camera);
+    }
+
+    private void Show(Camera camera)
+    {
+        gameCamera = camera;
+        gameplayView = WorkshopTitleCameraPose.Read(camera);
+        player = GameObject.Find("Player - Toy Repair Elf")?.transform;
+        if (player != null)
+        {
+            spawnPosition = player.position;
+            spawnRotation = player.rotation;
+        }
+
+        var asset = Resources.Load<TextAsset>("TitleCameraPose");
+        var pose = asset == null ? null : JsonUtility.FromJson<WorkshopTitleCameraPose>(asset.text);
+        if (pose?.version == 1)
+            pose.Apply(camera);
+        else if (GameObject.Find("CAM_Title") is GameObject titleCamera)
+        {
+            camera.transform.SetPositionAndRotation(titleCamera.transform.position, titleCamera.transform.rotation);
+            camera.fieldOfView = 43f;
+        }
+
+        sans = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        serif = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Liberation Serif", "Times New Roman" }, 80);
+        if (serif == null)
+            serif = sans;
+        night = gameObject.AddComponent<WorkshopTitleNight>();
+        night.Begin(camera);
+        snow = gameObject.AddComponent<WorkshopTitleSnow>();
+        snow.Begin(camera);
+        buttonSprite = CreateButtonSprite();
+        speakerOn = CreateSpeakerSprite(false);
+        speakerOff = CreateSpeakerSprite(true);
+        CreateAudio();
+        CreateUI();
+        SetSettingsOpen(false);
+    }
+
+    private void CreateAudio()
+    {
+        string[] files =
+        {
+            "Frosty Quiet", "soundreality-wind-blowing-457954", "universfield-computer-mouse-click-352734"
+        };
+        for (int i = 0; i < files.Length; i++)
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = i < 2;
+            source.spatialBlend = 0;
+            source.clip = Resources.Load<AudioClip>("TitleAudio/" + files[i]);
+            source.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(AudioKey + channelKeys[i] + ".Volume", defaultVolumes[i]));
+            source.mute = PlayerPrefs.GetInt(AudioKey + channelKeys[i] + ".Mute", 0) != 0;
+            audioChannels[i] = source;
+            if (source.clip == null)
+                Debug.LogWarning("Missing title audio: " + files[i], this);
+            else if (source.loop)
+                source.Play();
+        }
+    }
+
+    private void CreateUI()
+    {
+        menuCanvas = new GameObject("Title Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        menuCanvas.transform.SetParent(transform, false);
+        var canvas = menuCanvas.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 30;
+        var scaler = menuCanvas.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1600, 900);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        scaler.referencePixelsPerUnit = 100;
+        var root = (RectTransform)menuCanvas.transform;
+
+        var backdrop = Fill(root, "Left Gradient").gameObject.AddComponent<WorkshopTitleGradient>();
+        backdrop.raycastTarget = false;
+
+        if (EventSystem.current == null)
+        {
+            var input = new GameObject("Title Input", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            input.transform.SetParent(menuCanvas.transform, false);
+            var module = input.GetComponent<InputSystemUIInputModule>();
+            if (module.actionsAsset == null)
+                module.AssignDefaultActions();
+        }
+
+        main = Panel(root, "Main Menu", 548, 694);
+        PanelBacking(main, new Color(.035f, .059f, .10f, .92f));
+        var ornament = At(main, "Star Ornament", 6, 9, 16, 16).gameObject.AddComponent<Image>();
+        ornament.color = Gold;
+        ornament.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+        ornament.raycastTarget = false;
+        Rule(main, 39, 16, 100);
+        Label(main, "Title", "The Stolen\nStar", 0, 38, 535, 210, 91, Cream, serif);
+        Rule(main, 0, 263, 504);
+        newGameButton = MenuButton(main, "New Game", 0, 293, 504, 64, true, () => Begin(false));
+        var loadButton = MenuButton(main, "Load Game", 0, 369, 504, 64, false, () => Begin(true));
+        loadButton.interactable = ReadCheckpoint() != null;
+        settingsButton = MenuButton(main, "Settings", 0, 445, 504, 64, false, () => SetSettingsOpen(true));
+        MenuButton(main, "Exit", 0, 521, 504, 64, false, () => StartCoroutine(ExitAfterClick()));
+        status = Label(main, "Save Status", loadButton.interactable ? "" : "No saved game yet.",
+            3, 608, 490, 28, 18, Muted);
+
+        settings = Panel(root, "Settings Menu", 652, 694);
+        PanelBacking(settings, new Color(.041f, .067f, .11f, .98f));
+        Label(settings, "Heading", "Settings", 0, 14, 640, 95, 70, Cream, serif);
+        Rule(settings, 0, 116, 570);
+        for (int i = 0; i < audioChannels.Length; i++)
+            AudioRow(settings, i, 150 + i * 122);
+        settingsBackButton = MenuButton(settings, "Back", 0, 552, 570, 64, false, () => SetSettingsOpen(false));
+    }
+
+    private void AudioRow(RectTransform parent, int index, float y)
+    {
+        var source = audioChannels[index];
+        Label(parent, channelLabels[index], channelLabels[index], 0, y, 420, 30, 25, Cream);
+        var percentage = Label(parent, "Volume", Percent(source.volume), 497, y + 43, 73, 34, 20, Cream);
+        percentage.alignment = TextAnchor.MiddleRight;
+        const float sliderWidth = 420;
+        var sliderRect = At(parent, channelLabels[index] + " Slider", 62, y + 38, sliderWidth, 44);
+        var slider = sliderRect.gameObject.AddComponent<Slider>();
+        sliderRect.gameObject.AddComponent<Image>().color = Color.clear;
+        var track = At(sliderRect, "Track", 0, 17, sliderWidth, 10).gameObject.AddComponent<Image>();
+        StyleImage(track, new Color(0.31f, 0.39f, 0.45f));
+        var fillArea = Fill(sliderRect, "Fill Area");
+        fillArea.offsetMin = new Vector2(0, 17);
+        fillArea.offsetMax = new Vector2(0, -17);
+        var fill = Fill(fillArea, "Fill").gameObject.AddComponent<Image>();
+        StyleImage(fill, Gold);
+        fill.raycastTarget = false;
+        var handleArea = Fill(sliderRect, "Handle Area");
+        handleArea.anchorMin = new Vector2(0, .5f);
+        handleArea.anchorMax = new Vector2(1, .5f);
+        handleArea.offsetMin = new Vector2(12, 0);
+        handleArea.offsetMax = new Vector2(-12, 0);
+        var handle = At(handleArea, "Handle", 0, 9, 24, 26).gameObject.AddComponent<Image>();
+        handle.rectTransform.anchorMin = handle.rectTransform.anchorMax = new Vector2(0, 0.5f);
+        handle.rectTransform.pivot = new Vector2(.5f, .5f);
+        handle.rectTransform.anchoredPosition = Vector2.zero;
+        StyleImage(handle, Cream);
+        slider.fillRect = fill.rectTransform;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = handle;
+        slider.value = source.volume;
+        var sliderClick = sliderRect.gameObject.AddComponent<EventTrigger>();
+        var pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+        pointerDown.callback.AddListener(_ => Click());
+        sliderClick.triggers.Add(pointerDown);
+        slider.onValueChanged.AddListener(value =>
+        {
+            source.volume = value;
+            percentage.text = Percent(value);
+            PlayerPrefs.SetFloat(AudioKey + channelKeys[index] + ".Volume", value);
+        });
+
+        var speakerRect = At(parent, channelLabels[index] + " Speaker", 0, y + 38, 48, 44);
+        var surface = speakerRect.gameObject.AddComponent<Image>();
+        StyleImage(surface, new Color(.19f, .275f, .37f));
+        var button = speakerRect.gameObject.AddComponent<Button>();
+        button.targetGraphic = surface;
+        var icon = At(speakerRect, "Speaker Icon", 8, 6, 32, 32).gameObject.AddComponent<Image>();
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+
+        void RefreshSpeaker()
+        {
+            icon.sprite = source.mute ? speakerOff : speakerOn;
+            icon.color = source.mute ? Muted : Gold;
+            speakerRect.name = (source.mute ? "Unmute " : "Mute ") + channelLabels[index];
+        }
+
+        RefreshSpeaker();
+        button.onClick.AddListener(() =>
+        {
+            source.mute = !source.mute;
+            RefreshSpeaker();
+            PlayerPrefs.SetInt(AudioKey + channelKeys[index] + ".Mute", source.mute ? 1 : 0);
+            PlayerPrefs.Save();
+            Click();
+        });
+    }
+
+    private static string Percent(float value) => Mathf.RoundToInt(value * 100) + "%";
+
+    private void SetSettingsOpen(bool open)
+    {
+        settings.gameObject.SetActive(open);
+        main.gameObject.SetActive(!open);
+        if (!open)
+            PlayerPrefs.Save();
+        if (EventSystem.current != null)
+        {
+            var selected = open ? settingsBackButton : EventSystem.current.currentSelectedGameObject == null
+                ? newGameButton : settingsButton;
+            EventSystem.current.SetSelectedGameObject(selected.gameObject);
+        }
+    }
+
+    private void Update()
+    {
+        if (!playing && !switching && settings != null && settings.gameObject.activeSelf &&
+            Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+        {
+            Click();
+            SetSettingsOpen(false);
+        }
+    }
+
+    private void Click()
+    {
+        var source = audioChannels[2];
+        if (source.clip != null && !source.mute && source.volume > 0)
+            source.PlayOneShot(source.clip);
+    }
+
+    private void Begin(bool load)
+    {
+        if (switching)
+            return;
+        var checkpoint = load ? ReadCheckpoint() : null;
+        if (player == null || (load && checkpoint == null))
+        {
+            status.text = player == null ? "The player spawn is unavailable." : "No saved game yet.";
+            return;
+        }
+        StartCoroutine(EnterWorkshop(checkpoint));
+    }
+
+    private IEnumerator EnterWorkshop(Checkpoint checkpoint)
+    {
+        switching = true;
+        yield return new WaitForSecondsRealtime(0.16f);
+        player.SetPositionAndRotation(checkpoint?.position ?? spawnPosition, checkpoint?.rotation ?? spawnRotation);
+        gameplayView.Apply(gameCamera);
+        if (checkpoint != null)
+            gameCamera.transform.position += checkpoint.position - spawnPosition;
+        snow.Stop();
+        night.End();
+        menuCanvas.SetActive(false);
+        audioChannels[0].Stop();
+        audioChannels[1].Stop();
+        playing = true;
+        SaveCheckpoint();
+    }
+
+    private IEnumerator ExitAfterClick()
+    {
+        if (switching)
+            yield break;
+        switching = true;
+        PlayerPrefs.Save();
+        yield return new WaitForSecondsRealtime(0.18f);
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    private static Checkpoint ReadCheckpoint()
+    {
+        if (!PlayerPrefs.HasKey(SaveKey))
+            return null;
+        try
+        {
+            var checkpoint = JsonUtility.FromJson<Checkpoint>(PlayerPrefs.GetString(SaveKey));
+            return checkpoint?.version == 1 ? checkpoint : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private void SaveCheckpoint()
+    {
+        if (playing && player != null)
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(new Checkpoint
+            {
+                version = 1, position = player.position, rotation = player.rotation
+            }));
+        PlayerPrefs.Save();
+    }
+
+    private void OnApplicationQuit() => SaveCheckpoint();
+
+    private Button MenuButton(RectTransform parent, string title, float x, float y, float w, float h, bool primary, Action action)
+    {
+        var rect = At(parent, title, x, y, w, h);
+        var image = rect.gameObject.AddComponent<Image>();
+        StyleImage(image, Color.white);
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        Color normal = primary ? Gold : Navy;
+        var colors = new ColorBlock
+        {
+            normalColor = normal,
+            highlightedColor = primary ? new Color(1f, .87f, .59f) : new Color(.20f, .31f, .40f),
+            selectedColor = primary ? new Color(.985f, .85f, .57f) : new Color(.163f, .25f, .33f),
+            pressedColor = primary ? new Color(.79f, .60f, .33f) : new Color(.11f, .18f, .25f),
+            disabledColor = new Color(.104f, .15f, .20f, .72f),
+            colorMultiplier = 1f,
+            fadeDuration = .13f
+        };
+        button.colors = colors;
+        var label = Label(rect, "Label", title, 25, 0, w - 50, h, 27, primary ? new Color(.10f, .14f, .17f) : Cream);
+        button.onClick.AddListener(() => { if (!switching) { Click(); action(); } });
+        if (title == "Load Game" && ReadCheckpoint() == null)
+            label.color = Muted;
+        return button;
+    }
+
+    private Text Label(RectTransform parent, string name, string text, float x, float y, float w, float h,
+        int size, Color color, Font font = null)
+    {
+        var label = At(parent, name, x, y, w, h).gameObject.AddComponent<Text>();
+        label.font = font == null ? sans : font;
+        label.fontSize = size;
+        label.text = text;
+        label.color = color;
+        label.alignment = TextAnchor.MiddleLeft;
+        label.lineSpacing = .89f;
+        label.raycastTarget = false;
+        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+        return label;
+    }
+
+    private void Rule(RectTransform parent, float x, float y, float w)
+    {
+        var line = At(parent, "Gold Rule", x, y, w, 1.5f).gameObject.AddComponent<Image>();
+        line.color = new Color(Gold.r, Gold.g, Gold.b, .54f);
+        line.raycastTarget = false;
+    }
+
+    private void StyleImage(Image image, Color color)
+    {
+        image.sprite = buttonSprite;
+        image.type = Image.Type.Sliced;
+        image.color = color;
+    }
+
+    private void PanelBacking(RectTransform parent, Color color)
+    {
+        var border = Fill(parent, "Panel Border");
+        border.offsetMin = new Vector2(-37, 30);
+        border.offsetMax = new Vector2(7, 28);
+        var borderImage = border.gameObject.AddComponent<Image>();
+        StyleImage(borderImage, new Color(.32f, .36f, .40f, .89f));
+        borderImage.raycastTarget = false;
+        var inset = Fill(border, "Panel Surface");
+        inset.offsetMin = Vector2.one * 1.5f;
+        inset.offsetMax = Vector2.one * -1.5f;
+        var surface = inset.gameObject.AddComponent<Image>();
+        StyleImage(surface, color);
+        surface.raycastTarget = false;
+    }
+
+    private static RectTransform Panel(RectTransform parent, string name, float w, float h)
+    {
+        var rect = NewRect(parent, name);
+        rect.anchorMin = rect.anchorMax = new Vector2(0, .5f);
+        rect.pivot = new Vector2(0, .5f);
+        rect.sizeDelta = new Vector2(w, h);
+        rect.anchoredPosition = new Vector2(104, -10);
+        return rect;
+    }
+
+    private static RectTransform NewRect(RectTransform parent, string name)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        return rect;
+    }
+
+    private static RectTransform At(RectTransform parent, string name, float x, float y, float w, float h)
+    {
+        var rect = NewRect(parent, name);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+        rect.anchoredPosition = new Vector2(x, -y);
+        rect.sizeDelta = new Vector2(w, h);
+        return rect;
+    }
+
+    private static RectTransform Fill(RectTransform parent, string name)
+    {
+        var rect = NewRect(parent, name);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return rect;
+    }
+
+    private static Sprite CreateButtonSprite()
+    {
+        const int size = 32;
+        const float radius = 7;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Title Button Corners" };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float dx = Mathf.Max(Mathf.Abs(x + .5f - size / 2f) - (size / 2f - radius), 0);
+            float dy = Mathf.Max(Mathf.Abs(y + .5f - size / 2f) - (size / 2f - radius), 0);
+            byte opacity = (byte)Mathf.RoundToInt(255 * Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy)));
+            pixels[y * size + x] = new Color32(255, 255, 255, opacity);
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f, 100f, 0,
+            SpriteMeshType.FullRect, new Vector4(8, 8, 8, 8));
+    }
+
+    private static Sprite CreateSpeakerSprite(bool muted)
+    {
+        const int size = 48;
+        string name = muted ? "Speaker Muted" : "Speaker On";
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = name };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            int covered = 0;
+            for (int sy = 0; sy < 2; sy++)
+            for (int sx = 0; sx < 2; sx++)
+                if (SpeakerShape(new Vector2((x + .25f + .5f * sx) / size, (y + .25f + .5f * sy) / size), muted))
+                    covered++;
+            pixels[y * size + x] = new Color32(255, 255, 255, (byte)(255 * covered / 4));
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f, 100f, 0, SpriteMeshType.FullRect);
+        sprite.name = name;
+        return sprite;
+    }
+
+    private static bool SpeakerShape(Vector2 point, bool muted)
+    {
+        float height = Mathf.Abs(point.y - .5f);
+        if (point.x >= .055f && point.x <= .49f &&
+            height <= Mathf.Lerp(.15f, .35f, Mathf.InverseLerp(.21f, .49f, point.x)))
+            return true;
+
+        if (muted)
+        {
+            const float stroke = .048f;
+            return StrokeDistance(point, new Vector2(.63f, .33f), new Vector2(.93f, .67f)) < stroke ||
+                StrokeDistance(point, new Vector2(.63f, .67f), new Vector2(.93f, .33f)) < stroke;
+        }
+
+        Vector2 wave = point - new Vector2(.53f, .5f);
+        float radius = wave.magnitude;
+        return wave.x > Mathf.Abs(wave.y) * .72f &&
+            (Mathf.Abs(radius - .22f) < .042f || Mathf.Abs(radius - .37f) < .042f);
+    }
+
+    private static float StrokeDistance(Vector2 point, Vector2 start, Vector2 end)
+    {
+        Vector2 direction = end - start;
+        float t = Mathf.Clamp01(Vector2.Dot(point - start, direction) / direction.sqrMagnitude);
+        return Vector2.Distance(point, start + direction * t);
+    }
+}
