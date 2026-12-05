@@ -34,7 +34,7 @@ public sealed class WorkshopTitleCameraPose
     }
 }
 
-internal sealed class WorkshopTitleMenu : MonoBehaviour
+internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 {
     private const string SaveKey = "StolenStar.WorkshopCheckpoint";
     private const string AudioKey = "StolenStar.Audio.";
@@ -73,6 +73,8 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
     private sealed class Checkpoint
     {
         public int version;
+        public float pitch;
+        public string savedAt;
         public Vector3 position;
         public Quaternion rotation;
     }
@@ -93,7 +95,9 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
         if (player != null)
         {
             spawnPosition = player.position;
-            spawnRotation = player.rotation;
+            spawnRotation = Quaternion.Euler(0, gameplayView.rotation.eulerAngles.y, 0);
+            foreach (var mesh in player.GetComponentsInChildren<Renderer>(true))
+                mesh.enabled = false;
         }
 
         var asset = Resources.Load<TextAsset>("TitleCameraPose");
@@ -180,9 +184,9 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
         Rule(main, 39, 16, 100);
         Label(main, "Title", "The Stolen\nStar", 0, 38, 535, 210, 91, Cream, serif);
         Rule(main, 0, 263, 504);
-        newGameButton = MenuButton(main, "New Game", 0, 293, 504, 64, true, () => Begin(false));
-        var loadButton = MenuButton(main, "Load Game", 0, 369, 504, 64, false, () => Begin(true));
-        loadButton.interactable = ReadCheckpoint() != null;
+        newGameButton = MenuButton(main, "New Game", 0, 293, 504, 64, true, StartNewGame);
+        var loadButton = MenuButton(main, "Load Game", 0, 369, 504, 64, false, () => OpenSlots(false));
+        loadButton.interactable = HasSave();
         settingsButton = MenuButton(main, "Settings", 0, 445, 504, 64, false, () => SetSettingsOpen(true));
         MenuButton(main, "Exit", 0, 521, 504, 64, false, () => StartCoroutine(ExitAfterClick()));
         status = Label(main, "Save Status", loadButton.interactable ? "" : "No saved game yet.",
@@ -271,26 +275,20 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
 
     private void SetSettingsOpen(bool open)
     {
+        ClearDialog();
         settings.gameObject.SetActive(open);
-        main.gameObject.SetActive(!open);
-        if (!open)
-            PlayerPrefs.Save();
-        if (EventSystem.current != null)
-        {
-            var selected = open ? settingsBackButton : EventSystem.current.currentSelectedGameObject == null
-                ? newGameButton : settingsButton;
-            EventSystem.current.SetSelectedGameObject(selected.gameObject);
-        }
+        main.gameObject.SetActive(!open && !playing);
+        if (!open && playing) { ShowPause(); return; }
+        if (!open) PlayerPrefs.Save();
+        Select(open ? settingsBackButton : newGameButton);
     }
 
     private void Update()
     {
-        if (!playing && !switching && settings != null && settings.gameObject.activeSelf &&
-            Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-        {
-            Click();
-            SetSettingsOpen(false);
-        }
+        if (switching || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (settings.gameObject.activeSelf) SetSettingsOpen(false);
+        else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
+        else if (playing) ShowPause();
     }
 
     private void Click()
@@ -300,34 +298,39 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
             source.PlayOneShot(source.clip);
     }
 
-    private void Begin(bool load)
-    {
-        if (switching)
-            return;
-        var checkpoint = load ? ReadCheckpoint() : null;
-        if (player == null || (load && checkpoint == null))
-        {
-            status.text = player == null ? "The player spawn is unavailable." : "No saved game yet.";
-            return;
-        }
-        StartCoroutine(EnterWorkshop(checkpoint));
-    }
-
     private IEnumerator EnterWorkshop(Checkpoint checkpoint)
     {
         switching = true;
-        yield return new WaitForSecondsRealtime(0.16f);
-        player.SetPositionAndRotation(checkpoint?.position ?? spawnPosition, checkpoint?.rotation ?? spawnRotation);
-        gameplayView.Apply(gameCamera);
-        if (checkpoint != null)
-            gameCamera.transform.position += checkpoint.position - spawnPosition;
-        snow.Stop();
-        night.End();
+        ClearDialog();
+        main.gameObject.SetActive(false);
+        settings.gameObject.SetActive(false);
         menuCanvas.SetActive(false);
-        audioChannels[0].Stop();
-        audioChannels[1].Stop();
+        if (checkpoint == null)
+        {
+            audioChannels[0].Stop();
+            audioChannels[1].Stop();
+            yield return StarOpening.Play(gameCamera, audioChannels[2], menuCanvas, serif);
+            audioChannels[1].Play();
+        }
+        if (!playing)
+        {
+            snow.Stop();
+            night.End();
+            audioChannels[0].Stop();
+            gameplayView.Apply(gameCamera);
+        }
+        if (walker == null)
+        {
+            var body = new GameObject("First Person Elf");
+            walker = body.AddComponent<WorkshopWalker>();
+            walker.Initialize(gameCamera);
+            body.transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+            if (player != null) player.SetParent(body.transform, true);
+        }
+        walker.Place(checkpoint?.position ?? spawnPosition, checkpoint?.rotation ?? spawnRotation, checkpoint?.pitch ?? 0);
         playing = true;
-        SaveCheckpoint();
+        switching = false;
+        ResumeGame();
     }
 
     private IEnumerator ExitAfterClick()
@@ -343,33 +346,6 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
         Application.Quit();
 #endif
     }
-
-    private static Checkpoint ReadCheckpoint()
-    {
-        if (!PlayerPrefs.HasKey(SaveKey))
-            return null;
-        try
-        {
-            var checkpoint = JsonUtility.FromJson<Checkpoint>(PlayerPrefs.GetString(SaveKey));
-            return checkpoint?.version == 1 ? checkpoint : null;
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-    }
-
-    private void SaveCheckpoint()
-    {
-        if (playing && player != null)
-            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(new Checkpoint
-            {
-                version = 1, position = player.position, rotation = player.rotation
-            }));
-        PlayerPrefs.Save();
-    }
-
-    private void OnApplicationQuit() => SaveCheckpoint();
 
     private Button MenuButton(RectTransform parent, string title, float x, float y, float w, float h, bool primary, Action action)
     {
@@ -392,7 +368,7 @@ internal sealed class WorkshopTitleMenu : MonoBehaviour
         button.colors = colors;
         var label = Label(rect, "Label", title, 25, 0, w - 50, h, 27, primary ? new Color(.10f, .14f, .17f) : Cream);
         button.onClick.AddListener(() => { if (!switching) { Click(); action(); } });
-        if (title == "Load Game" && ReadCheckpoint() == null)
+        if (title == "Load Game" && !HasSave())
             label.color = Muted;
         return button;
     }
