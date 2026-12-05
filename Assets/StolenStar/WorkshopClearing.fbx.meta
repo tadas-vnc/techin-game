@@ -3,7 +3,52 @@ guid: 7afb99ed80042874780e0d9e8a18e4c7
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Amber lamplight
+    second: {fileID: 2100000, guid: ab86f5dffd977224497700e02bbf1357, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Blue spruce
+    second: {fileID: 2100000, guid: 43ba6219f00d5f14ea774bbf10515e9c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cranberry siding
+    second: {fileID: 2100000, guid: cd17a479d895b0d40bd16799d27125d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dark walnut
+    second: {fileID: 2100000, guid: 469abda978318c54db7f4dc1c786a6ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Folded parchment
+    second: {fileID: 2100000, guid: f55b90a4203d44d4da33850fcd010382, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Honey oak
+    second: {fileID: 2100000, guid: debbf6fde34615b408c1a1bfe687b6c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Moonlit snow
+    second: {fileID: 2100000, guid: ffc4e557c62512f4a940672a4bd1f4de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Packed blue snow
+    second: {fileID: 2100000, guid: 251ba32022baeff40998f4c88bdd7aa4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Soot
+    second: {fileID: 2100000, guid: 08e46e0b24c8222459d1e16a08250af7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

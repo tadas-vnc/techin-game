@@ -3,7 +3,102 @@ guid: a9aedd188ff4c10469c591e41c0ff21d
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Bound coat seams
+    second: {fileID: 2100000, guid: bcc42918269da694989d62f7894297bc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Brow
+    second: {fileID: 2100000, guid: 0391d5570693d5741bc512cc2241099b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Brushed brass
+    second: {fileID: 2100000, guid: 2be553c0659e80e4f8baba03ce2951a7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Chestnut
+    second: {fileID: 2100000, guid: a44550db55172ba479d9877c62d4cb96, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Cocoa leather
+    second: {fileID: 2100000, guid: 376c4c3a0ee895742b20137c805345fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Copper hair
+    second: {fileID: 2100000, guid: 5c7c06424c244d7468d8c20e092a3ed8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Dark rubber
+    second: {fileID: 2100000, guid: a2d259ecedbefd948ae5fd85fc41832c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Eye whites
+    second: {fileID: 2100000, guid: d508388554a94c0439dbc09783d3e66c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Freckles
+    second: {fileID: 2100000, guid: 0e5d8971a47b83f42b2c4204f127b38a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Hazel iris
+    second: {fileID: 2100000, guid: a70428f7f76680f46a19bfb4686a83f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Juniper wool
+    second: {fileID: 2100000, guid: 2bec90524f06fb440a7dda1278103f98, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Pupil
+    second: {fileID: 2100000, guid: f2f02685979fa49409d2f0c5ba614c23, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Satchel leather
+    second: {fileID: 2100000, guid: e886bb534088da648a5db8f657c44bbc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Scarf trim
+    second: {fileID: 2100000, guid: 3e31a61e4eadab940891ae0116307bb3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Shearling
+    second: {fileID: 2100000, guid: c116c8a17fe3ef349ae5f2666dfdd97d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Slate trousers
+    second: {fileID: 2100000, guid: d37450098dd8c6a459f76147e9a694fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Terracotta knit
+    second: {fileID: 2100000, guid: d927436ac18a88744b6879aa390e3fae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Warm ear and lip
+    second: {fileID: 2100000, guid: 6b3f66c2bd05f4d41beea58b88d20238, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Elf _ Warm peach
+    second: {fileID: 2100000, guid: fbf6bbdd2a6e3eb40a5069b857604cdc, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -19,6 +19,7 @@ internal sealed class WorkshopTitleNight : MonoBehaviour
     private Color dayAmbientEquator;
     private Color dayAmbientGround;
     private float dayReflection;
+    private Color dayFog;
     private GameObject nightLights;
     private bool active;
 
@@ -43,6 +44,9 @@ internal sealed class WorkshopTitleNight : MonoBehaviour
         dayAmbientEquator = RenderSettings.ambientEquatorColor;
         dayAmbientGround = RenderSettings.ambientGroundColor;
         dayReflection = RenderSettings.reflectionIntensity;
+        dayFog = RenderSettings.fogColor;
+        // Distant forest and mountains fade into the night horizon, not the dawn haze.
+        RenderSettings.fogColor = new Color(.075f, .105f, .19f);
 
         if (daySky != null)
         {
@@ -175,6 +179,7 @@ internal sealed class WorkshopTitleNight : MonoBehaviour
             RenderSettings.ambientEquatorColor = dayAmbientEquator;
             RenderSettings.ambientGroundColor = dayAmbientGround;
             RenderSettings.reflectionIntensity = dayReflection;
+            RenderSettings.fogColor = dayFog;
         }
     }
 

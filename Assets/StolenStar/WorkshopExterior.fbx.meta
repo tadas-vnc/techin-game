@@ -3,7 +3,137 @@ guid: 2b530cd1071a340498605e25b8468a1a
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Amber lamplight
+    second: {fileID: 2100000, guid: ab86f5dffd977224497700e02bbf1357, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Blue spruce
+    second: {fileID: 2100000, guid: 43ba6219f00d5f14ea774bbf10515e9c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Blue snow
+    second: {fileID: 2100000, guid: 98dd42265919ca54aa227026a1ed9e29, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Cream paint
+    second: {fileID: 2100000, guid: 5a06f3f8865f4cb45a3a4544dd9252ae, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Exposed end grain
+    second: {fileID: 2100000, guid: e83a3760422abf94fb8dff1d1b589327, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Oiled pine
+    second: {fileID: 2100000, guid: 1cf436307a5206842a5f7d455750f335, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Powder
+    second: {fileID: 2100000, guid: 9009fd051075b6d448aadd27440b66e2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Shale 0
+    second: {fileID: 2100000, guid: 92a2a8272d6fc3045b7a94d795a717e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Shale 1
+    second: {fileID: 2100000, guid: 1dacfef40e2bc3b4fb3f8ff5cdf2fc3d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Shale 2
+    second: {fileID: 2100000, guid: d54913001e4eb7148858f7edb4683cc9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Siding 0
+    second: {fileID: 2100000, guid: 2949f6a1fee33ef46b103d96852d8217, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Siding 1
+    second: {fileID: 2100000, guid: 4d473a7af606a774c8bac446db18bd5d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Clearing _ Siding 2
+    second: {fileID: 2100000, guid: cbb4905ffe4897f4fa78278cb1e7d8fd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cranberry siding
+    second: {fileID: 2100000, guid: cd17a479d895b0d40bd16799d27125d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dark walnut
+    second: {fileID: 2100000, guid: 469abda978318c54db7f4dc1c786a6ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Firewood _ Bark brown
+    second: {fileID: 2100000, guid: b8bcbddc151ff554fb04f2e7a0046b30, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Firewood _ Bark ridge
+    second: {fileID: 2100000, guid: 25c3a60c850def0488fcd21ba0f7c534, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Firewood _ Bark umber
+    second: {fileID: 2100000, guid: 7d1a7e0973f1a9f42a4714bf595a8eec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Firewood _ Fresh end grain
+    second: {fileID: 2100000, guid: f5dcb9292497be74b93cf4932640e344, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Firewood _ Latewood rings
+    second: {fileID: 2100000, guid: b34bf731a41d93d47a72eb8f40d04907, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Firewood _ Pale earlywood
+    second: {fileID: 2100000, guid: f4e29dc2719bc2a4dba345d4134e5c31, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Folded parchment
+    second: {fileID: 2100000, guid: f55b90a4203d44d4da33850fcd010382, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Honey oak
+    second: {fileID: 2100000, guid: debbf6fde34615b408c1a1bfe687b6c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Moonlit snow
+    second: {fileID: 2100000, guid: ffc4e557c62512f4a940672a4bd1f4de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Packed blue snow
+    second: {fileID: 2100000, guid: 251ba32022baeff40998f4c88bdd7aa4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Soot
+    second: {fileID: 2100000, guid: 08e46e0b24c8222459d1e16a08250af7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

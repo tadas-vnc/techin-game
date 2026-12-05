@@ -3,7 +3,82 @@ guid: 39b811f802f34264faba6fab1ef4ff94
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Blue shadow
+    second: {fileID: 2100000, guid: 5326b2e4b1a4b4646bcaba03dcbcc2c8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Buttermilk
+    second: {fileID: 2100000, guid: 6a855e6399e55cf4eb3209e5c03b22e7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ December sky
+    second: {fileID: 2100000, guid: c4aa8e3092152754eb526d5c80e2094c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Floor 0
+    second: {fileID: 2100000, guid: 2ee562ba6d5afcb4591010033f6255b6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Floor 1
+    second: {fileID: 2100000, guid: 52fab9fe37f09f244959fb7b29f2c04d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Floor 2
+    second: {fileID: 2100000, guid: 2d39682afca763d40848e63c71e148c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Floor 3
+    second: {fileID: 2100000, guid: 4cd62ab698004764c8c33fa2637eb637, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Ivory
+    second: {fileID: 2100000, guid: 489952ee6d860594e8eb3b58aee7aa1c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Juniper enamel
+    second: {fileID: 2100000, guid: fa6d6c93abaa5fe468cdb15824030116, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Lamplight
+    second: {fileID: 2100000, guid: 314426e7eed6bc643b5d093b712f8324, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Oiled oak
+    second: {fileID: 2100000, guid: 7291faf739cea3b4d99ae4082a22f6da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Old brass
+    second: {fileID: 2100000, guid: 1111545265d30d14989fa94f13d0d884, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Pine needles
+    second: {fileID: 2100000, guid: 70c1ef8e875c1f64f954b56e4ed8c90b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Walnut ink
+    second: {fileID: 2100000, guid: cb550cc4d5cadd245881a99ace782b3d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Dispatch _ Wax red
+    second: {fileID: 2100000, guid: 834dfaf5a6f897e42a7613754cd2d0ce, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

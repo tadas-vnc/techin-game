@@ -24,6 +24,7 @@
 .env.*
 !.env.example
 /.codex/
+/.claude
 /.agents/
 /.mcp.json
 
@@ -31,3 +32,8 @@
 *.blend[0-9]*
 .DS_Store
 Thumbs.db
+
+# Blender auto-backups and editor test captures
+*.blend1
+/Assets/Screenshots/
+/Assets/Screenshots.meta

@@ -66,6 +66,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private Sprite speakerOff;
     private WorkshopTitleNight night;
     private WorkshopTitleSnow snow;
+    private WorkshopTutorial tutorial;
     private bool switching;
     private bool playing;
 
@@ -285,7 +286,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 
     private void Update()
     {
-        if (switching || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -331,6 +332,9 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         playing = true;
         switching = false;
         ResumeGame();
+        // New games get the full tutorial; loaded saves can still read G.'s letter with E.
+        if (tutorial == null)
+            tutorial = WorkshopTutorial.Begin(walker, gameCamera, serif, sans, checkpoint == null);
     }
 
     private IEnumerator ExitAfterClick()
