@@ -47,6 +47,13 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private readonly string[] channelKeys = { "BGM", "Ambience", "SFX" };
     private readonly float[] defaultVolumes = { 0.56f, 0.33f, 0.68f };
     private readonly AudioSource[] audioChannels = new AudioSource[3];
+    // Gameplay BGM follows the Background Music slider/mute, but sits lower than the title theme
+    // so the wind and footsteps still carry the world.
+    private AudioSource gameplayMusic;
+    private float gameplayMusicFade;
+    private const float GameplayMusicLevel = .45f;
+    private const float GameplayMusicFadeIn = 4f;
+    private const float GameplayMusicLoopEnd = 161.5f; // the track's own fade-out has finished here
     private Camera gameCamera;
     private WorkshopTitleCameraPose gameplayView;
     private Transform player;
@@ -67,6 +74,8 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private WorkshopTitleNight night;
     private WorkshopTitleSnow snow;
     private WorkshopTutorial tutorial;
+    private FirwoodGateQuest quest;
+    private FirwoodTrailCourse course;
     private bool switching;
     private bool playing;
 
@@ -78,7 +87,12 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         public string savedAt;
         public Vector3 position;
         public Quaternion rotation;
+        public int keyFragments; // bitmask of the Firwood key pieces picked up (older saves read 0)
+        public bool gateOpen;
     }
+
+    // Gameplay one-shots scale by this so the Sound Effects slider/mute covers them; 1 = the default level.
+    internal static float SfxVolume { get; private set; } = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void OpenAtStartup()
@@ -131,7 +145,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     {
         string[] files =
         {
-            "Frosty Quiet", "soundreality-wind-blowing-457954", "universfield-computer-mouse-click-352734"
+            "Frosty Quiet", "soundreality-wind-blowing-457954", "menu-click"
         };
         for (int i = 0; i < files.Length; i++)
         {
@@ -148,6 +162,34 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             else if (source.loop)
                 source.Play();
         }
+
+        gameplayMusic = gameObject.AddComponent<AudioSource>();
+        gameplayMusic.playOnAwake = false;
+        gameplayMusic.spatialBlend = 0;
+        gameplayMusic.clip = Resources.Load<AudioClip>("Music/WhereTheStarWentOut");
+        if (gameplayMusic.clip == null)
+            Debug.LogWarning("Missing gameplay music: Music/WhereTheStarWentOut", this);
+    }
+
+    private void StartGameplayMusic()
+    {
+        if (gameplayMusic.clip == null || gameplayMusic.isPlaying) return;
+        gameplayMusicFade = 0;
+        gameplayMusic.volume = 0;
+        gameplayMusic.Play();
+        SyncGameplayMusic();
+    }
+
+    private void SyncGameplayMusic()
+    {
+        if (gameplayMusic == null || !gameplayMusic.isPlaying) return;
+        gameplayMusicFade = Mathf.MoveTowards(gameplayMusicFade, 1, Time.unscaledDeltaTime / GameplayMusicFadeIn);
+        var channel = audioChannels[0];
+        gameplayMusic.mute = channel.mute;
+        gameplayMusic.volume = channel.volume * GameplayMusicLevel * gameplayMusicFade;
+        // Loop before the silent tail so the theme comes straight back in.
+        float loopEnd = Mathf.Min(GameplayMusicLoopEnd, gameplayMusic.clip.length - .05f);
+        if (gameplayMusic.time >= loopEnd) gameplayMusic.time = 0;
     }
 
     private void CreateUI()
@@ -286,7 +328,10 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 
     private void Update()
     {
-        if (switching || WorkshopTutorial.LetterOpen || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        SyncGameplayMusic();
+        var sfx = audioChannels[2];
+        SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -332,9 +377,15 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         playing = true;
         switching = false;
         ResumeGame();
+        StartGameplayMusic();
         // New games get the full tutorial; loaded saves can still read G.'s letter with E.
         if (tutorial == null)
             tutorial = WorkshopTutorial.Begin(walker, gameCamera, serif, sans, checkpoint == null);
+        if (quest == null)
+            quest = FirwoodGateQuest.Begin(tutorial, walker, gameCamera);
+        quest.Restore(checkpoint?.keyFragments ?? 0, checkpoint?.gateOpen ?? false);
+        if (course == null)
+            course = FirwoodTrailCourse.Begin(walker, serif);
     }
 
     private IEnumerator ExitAfterClick()

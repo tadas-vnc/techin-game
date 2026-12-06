@@ -19,6 +19,30 @@ internal sealed class WorkshopTutorial : MonoBehaviour
 
     public static bool LetterOpen { get; private set; }
 
+    // Once the tutorial is done, the top panel shows whatever objective this supplies
+    // (label, text, progress 0..1 or negative for no bar).
+    public System.Func<(string label, string text, float progress)> Objective;
+    public bool Finished => step == Step.Done;
+    private bool objectiveReady;
+    private string shownObjective;
+
+    // Other systems offer the E prompt / guide marker each frame; LateUpdate shows whichever was offered.
+    private string offeredPrompt;
+    private bool markerOffered;
+    private Vector3 markerTarget;
+    private string markerName;
+    private Text promptLabel;
+    private Image progressTrack;
+
+    public void OfferPrompt(string label) => offeredPrompt = label;
+
+    public void OfferMarker(Vector3 target, string name)
+    {
+        markerOffered = true;
+        markerTarget = target;
+        markerName = name;
+    }
+
     private enum Step { Move, Look, Jump, FindLetter, Done }
 
     private WorkshopWalker walker;
@@ -50,6 +74,10 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     private GameObject letterView;
     private CanvasGroup letterGroup;
     private RectTransform letterPaper;
+    private AudioSource paperSound;
+    private AudioClip paperOpen, paperClose;
+    private bool letterClosing;
+    private const float PaperVolume = .7f;
 
     public static WorkshopTutorial Begin(WorkshopWalker walker, Camera eyes, Font serif, Font sans, bool firstTime)
     {
@@ -89,7 +117,36 @@ internal sealed class WorkshopTutorial : MonoBehaviour
 
         lastPosition = walker.transform.position;
         if (firstTime) SetStep(Step.Move);
-        else { step = Step.Done; panel.gameObject.SetActive(false); }
+        else
+        {
+            step = Step.Done;
+            objectiveReady = true;
+            panel.gameObject.SetActive(false); // the objective pops in once the quest provides it
+        }
+    }
+
+    public void RefreshObjective()
+    {
+        if (!Finished || Objective == null) return;
+        var (label, text, value) = Objective();
+        instruction.text = text;
+        if (!objectiveReady) return; // still showing "TUTORIAL COMPLETE"
+        stepLabel.text = label;
+        progressTrack.gameObject.SetActive(value >= 0);
+        progress = Mathf.Max(0, value);
+        string key = label + "|" + text;
+        if (key == shownObjective) return;
+        bool first = shownObjective == null;
+        shownObjective = key;
+        if (first) shownProgress = progress;
+        StartCoroutine(Pop(panel));
+    }
+
+    private IEnumerator HandToObjective()
+    {
+        yield return new WaitForSeconds(3.5f);
+        objectiveReady = true;
+        RefreshObjective();
     }
 
     // ---------- top panel ----------
@@ -111,7 +168,11 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         keyRow = Rect(panel, "Keys", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -30), new Vector2(210, 46));
         keyRow.pivot = new Vector2(1, 1);
 
-        var track = Img(panel, "Progress Track", new Color(.31f, .39f, .45f, .9f));
+        instruction.resizeTextForBestFit = true;
+        instruction.resizeTextMinSize = 20;
+        instruction.resizeTextMaxSize = 30;
+
+        var track = progressTrack = Img(panel, "Progress Track", new Color(.31f, .39f, .45f, .9f));
         Place(track.rectTransform, 24, 98, 672, 12);
         progressFill = Img(track.rectTransform, "Progress Fill", Gold);
         progressFill.rectTransform.anchorMin = Vector2.zero;
@@ -148,11 +209,14 @@ internal sealed class WorkshopTutorial : MonoBehaviour
                 AddCap("E", Key.E, 44);
                 break;
             case Step.Done:
-                instruction.text = "Find all twelve shards before midnight.";
+                instruction.text = Objective != null ? Objective().text : "Go through the gate to find the first shard";
                 progress = shownProgress = 1;
-                StartCoroutine(FadePanelOut(6f));
+                progressTrack.gameObject.SetActive(false);
+                StartCoroutine(HandToObjective());
                 break;
         }
+        // Without key caps the instruction can use the whole panel width.
+        instruction.rectTransform.sizeDelta = new Vector2(caps.Count > 0 ? 470 : 672, 40);
         progressFill.rectTransform.anchorMax = new Vector2(shownProgress, 1);
         StartCoroutine(Pop(panel));
     }
@@ -206,7 +270,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         Place(cap.rectTransform, 10, 8, 40, 40);
         var capText = Txt(cap.rectTransform, "Label", "E", sans, 22, new Color(.10f, .14f, .17f), TextAnchor.MiddleCenter);
         Stretch(capText.rectTransform, 0);
-        var label = Txt(prompt, "Label", "Read the letter", serif, 26, Cream, TextAnchor.MiddleLeft);
+        var label = promptLabel = Txt(prompt, "Label", "Read the letter", serif, 26, Cream, TextAnchor.MiddleLeft);
         Place(label.rectTransform, 64, 0, 260, 56);
         prompt.gameObject.SetActive(false);
     }
@@ -246,11 +310,24 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         hint.rectTransform.sizeDelta = new Vector2(400, 30);
         hint.rectTransform.anchoredPosition = new Vector2(0, 34);
         letterView.SetActive(false);
+
+        paperOpen = Resources.Load<AudioClip>("Letter/LetterOpen");
+        paperClose = Resources.Load<AudioClip>("Letter/LetterClose");
+        paperSound = gameObject.AddComponent<AudioSource>();
+        paperSound.playOnAwake = false;
+        paperSound.spatialBlend = 0;
+        paperSound.ignoreListenerPause = true;
+    }
+
+    private void PlayPaper(AudioClip clip)
+    {
+        if (clip != null) paperSound.PlayOneShot(clip, PaperVolume * WorkshopTitleMenu.SfxVolume);
     }
 
     private void OpenLetter()
     {
         LetterOpen = true;
+        PlayPaper(paperOpen);
         walker.SetControl(false);
         letterView.SetActive(true);
         prompt.gameObject.SetActive(false);
@@ -261,6 +338,9 @@ internal sealed class WorkshopTutorial : MonoBehaviour
 
     private void CloseLetter()
     {
+        if (letterClosing) return;
+        letterClosing = true;
+        PlayPaper(paperClose);
         StartCoroutine(FadeLetter(false));
     }
 
@@ -280,6 +360,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
             letterView.SetActive(false);
             yield return null; // let this frame's Esc pass before the pause menu listens again
             LetterOpen = false;
+            letterClosing = false;
             if (Time.timeScale > 0) walker.SetControl(true);
             if (step == Step.FindLetter) StartCoroutine(Advance());
         }
@@ -362,11 +443,13 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         noteGlow.SetColor(EmissionColor, new Color(1f, .78f, .35f) * glow);
         note.SetPropertyBlock(noteGlow);
 
-        prompt.gameObject.SetActive(inReach);
-        if (inReach && keys.eKey.wasPressedThisFrame) { OpenLetter(); return; }
+        if (inReach)
+        {
+            OfferPrompt("Read the letter");
+            if (keys.eKey.wasPressedThisFrame) { OpenLetter(); return; }
+        }
 
-        marker.gameObject.SetActive(guiding && control && !inReach);
-        if (marker.gameObject.activeSelf) PlaceMarker(distance);
+        if (guiding && control && !inReach) OfferMarker(noteCenter + Vector3.up * .45f, "Letter");
     }
 
     private float startDistance = -1;
@@ -375,12 +458,21 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     private void LateUpdate()
     {
         if (body != null) groundedLastFrame = body.isGrounded;
+
+        bool show = !LetterOpen && Time.timeScale > 0;
+        prompt.gameObject.SetActive(show && offeredPrompt != null);
+        if (offeredPrompt != null) promptLabel.text = offeredPrompt;
+        marker.gameObject.SetActive(show && markerOffered);
+        if (show && markerOffered) PlaceMarker();
+        offeredPrompt = null;
+        markerOffered = false;
     }
 
-    private void PlaceMarker(float distance)
+    private void PlaceMarker()
     {
         var scale = ((RectTransform)canvas.transform).localScale.x;
-        Vector3 target = noteCenter + Vector3.up * .45f;
+        Vector3 target = markerTarget;
+        float distance = Vector3.Distance(eyes.transform.position, target);
         Vector3 screen = eyes.WorldToScreenPoint(target);
         bool behind = screen.z < 0;
         Vector2 size = new(Screen.width, Screen.height);
@@ -405,7 +497,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         markerIcon.enabled = !offscreen;
         float bob = offscreen ? 0 : Mathf.Sin(Time.time * 2.6f) * 5f;
         marker.anchoredPosition = p / scale + new Vector2(0, bob);
-        markerLabel.text = $"Letter  ·  {Mathf.Max(1, Mathf.RoundToInt(distance))} m";
+        markerLabel.text = $"{markerName}  ·  {Mathf.Max(1, Mathf.RoundToInt(distance))} m";
     }
 
     private IEnumerator Advance()
@@ -432,19 +524,6 @@ internal sealed class WorkshopTutorial : MonoBehaviour
             target.anchoredPosition = new Vector2(0, Mathf.Lerp(0, -26, k));
             yield return null;
         }
-    }
-
-    private IEnumerator FadePanelOut(float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        float t = 0;
-        while (t < 1)
-        {
-            t += Time.deltaTime / .6f;
-            panelGroup.alpha = 1 - t;
-            yield return null;
-        }
-        panel.gameObject.SetActive(false);
     }
 
     private void OnDestroy()

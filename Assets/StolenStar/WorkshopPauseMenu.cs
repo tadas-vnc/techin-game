@@ -176,12 +176,13 @@ internal sealed partial class WorkshopTitleMenu
         Select(first != null ? first : back);
     }
 
-    private static void Store(int slot, Vector3 position, Quaternion rotation, float pitch)
+    private static void Store(int slot, Vector3 position, Quaternion rotation, float pitch, int keyFragments = 0, bool gateOpen = false)
     {
         var save = new Checkpoint
         {
             version = 2, position = position, rotation = rotation,
-            pitch = pitch, savedAt = DateTime.Now.ToString("yyyy-MM-dd  HH:mm")
+            pitch = pitch, savedAt = DateTime.Now.ToString("yyyy-MM-dd  HH:mm"),
+            keyFragments = keyFragments, gateOpen = gateOpen
         };
         PlayerPrefs.SetString(SlotKey(slot), JsonUtility.ToJson(save));
         PlayerPrefs.Save();
@@ -189,7 +190,8 @@ internal sealed partial class WorkshopTitleMenu
 
     private void WriteSlot(int slot, bool exit)
     {
-        Store(slot, walker.transform.position, walker.transform.rotation, walker.Pitch);
+        Store(slot, walker.transform.position, walker.transform.rotation, walker.Pitch,
+            quest != null ? quest.FoundMask : 0, quest != null && quest.GateOpen);
         activeSlot = slot;
         if (exit) ReturnToTitle();
         else
