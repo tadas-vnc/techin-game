@@ -98,6 +98,7 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
         quest.eyes = eyes;
         quest.Build();
         tutorial.Objective = quest.Objective;
+        GameProgress.Changed += quest.OnProgress;
         return quest;
     }
 
@@ -105,7 +106,16 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
     {
         const string throughGate = "Go through the gate to find the first shard";
         int n = FoundCount;
-        if (gateOpen) return ("FIRWOOD TRAIL", "Follow the trail and get past the fallen logs", -1);
+        if (gateOpen)
+        {
+            int shards = GameProgress.Shards;
+            string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
+            float share = shards / (float)GameProgress.ShardTotal;
+            if (GameProgress.Has(Milestone.LakeCrossed)) return (count, "Follow the trail to the next shard", share);
+            if (GameProgress.Has(Milestone.FirstShard)) return (count, "Cross the frozen lake", share);
+            if (GameProgress.Has(Milestone.LogsCleared)) return ("FIRWOOD TRAIL", "Grab the star shard in the rocky pass", -1);
+            return ("FIRWOOD TRAIL", "Follow the trail and get past the fallen logs", -1);
+        }
         if (n == FragmentCount) return ("FIRWOOD KEY RESTORED", "Unlock the gate with the mended key", -1);
         if (n > 0 || triedGate)
             return ($"KEY FRAGMENTS  ·  {n} / {FragmentCount}", $"Find all {FragmentCount} key fragments to unlock the gate", n / (float)FragmentCount);
@@ -468,6 +478,7 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
         Busy = false;
         walker.enabled = true;
         tutorial.RefreshObjective();
+        GameProgress.Reach(Milestone.GateOpen, walker.transform.position, walker.transform.eulerAngles.y);
     }
 
     private IEnumerator TurnToward(Vector3 target, float duration)
@@ -487,5 +498,11 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
         walker.Place(walker.transform.position, Quaternion.Euler(0, yawTo, 0), pitchTo);
     }
 
-    private void OnDestroy() => Busy = false;
+    private void OnProgress() => tutorial.RefreshObjective();
+
+    private void OnDestroy()
+    {
+        Busy = false;
+        GameProgress.Changed -= OnProgress;
+    }
 }

@@ -1,0 +1,66 @@
+using System;
+using UnityEngine;
+
+// How far along the journey the player is. Each milestone is reached once, in order; reaching a new
+// one autosaves (the title menu listens) and moves the objective on.
+internal enum Milestone
+{
+    None = 0,
+    GateOpen = 1,     // the Firwood gate is unlocked
+    FallenLogs = 2,   // arrived at the fallen-log course
+    LogsCleared = 3,  // made it past the last log
+    FirstShard = 4,   // picked up the first star shard (the frozen lake lies ahead)
+    LakeCrossed = 5,  // reached the far shore of the frozen lake
+}
+
+internal static class GameProgress
+{
+    public const int ShardTotal = 12;
+
+    public static Milestone Reached { get; private set; }
+
+    // Raised for every newly reached milestone, with the spot a reload should put the player.
+    public static event Action<Milestone, Vector3, float> Autosave;
+    // Raised whenever the milestone changes (also on load), so objectives can refresh.
+    public static event Action Changed;
+
+    public static bool Has(Milestone m) => Reached >= m;
+
+    public static int Shards => Reached >= Milestone.FirstShard ? 1 : 0;
+
+    public static void Restore(Milestone m)
+    {
+        Reached = m;
+        Changed?.Invoke();
+    }
+
+    public static void Reach(Milestone m, Vector3 position, float yaw)
+    {
+        if (m <= Reached) return;
+        Reached = m;
+        Changed?.Invoke();
+        Autosave?.Invoke(m, position, yaw);
+    }
+
+    // Label for an autosave made at a milestone.
+    public static string PlaceOf(Milestone m) => m switch
+    {
+        Milestone.GateOpen => "Firwood Gate",
+        Milestone.FallenLogs => "Fallen Logs",
+        Milestone.LogsCleared => "Past the Fallen Logs",
+        Milestone.FirstShard => "Frozen Lake Shore",
+        Milestone.LakeCrossed => "Across the Frozen Lake",
+        _ => "Workshop",
+    };
+
+    // Label for a manual save, from where the player stands.
+    public static string PlaceAt(Vector3 p)
+    {
+        if (p.x > -13f) return "Workshop";
+        if (p.x > -28.8f) return "Firwood Trail";
+        if (p.x > -84f) return "Fallen Logs";
+        if (p.x > -90.5f) return "Rocky Pass";
+        if (p.x > -127f) return "Frozen Lake";
+        return "Across the Frozen Lake";
+    }
+}

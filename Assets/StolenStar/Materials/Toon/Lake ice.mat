@@ -33,7 +33,7 @@ Material:
     - _OutlineFadeEnd: 90
     - _OutlineFadeStart: 25
     - _OutlineSmoothNormals: 1
-    - _OutlineWidth: 1.6
+    - _OutlineWidth: 0
     - _Rim: 0.1
     - _Softness: 0.03
     - _Spec: 0.35

@@ -76,6 +76,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private WorkshopTutorial tutorial;
     private FirwoodGateQuest quest;
     private FirwoodTrailCourse course;
+    private FrozenLakeStage lake;
     private bool switching;
     private bool playing;
 
@@ -89,6 +90,8 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         public Quaternion rotation;
         public int keyFragments; // bitmask of the Firwood key pieces picked up (older saves read 0)
         public bool gateOpen;
+        public int milestone;    // GameProgress milestone (version 3+)
+        public string place;     // shown in the save/load lists (version 3+)
     }
 
     // Gameplay one-shots scale by this so the Sound Effects slider/mute covers them; 1 = the default level.
@@ -331,7 +334,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         SyncGameplayMusic();
         var sfx = audioChannels[2];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -378,14 +381,30 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         switching = false;
         ResumeGame();
         StartGameplayMusic();
+        var milestone = (Milestone)(checkpoint?.milestone ?? 0);
+        GameProgress.Restore(milestone);
         // New games get the full tutorial; loaded saves can still read G.'s letter with E.
         if (tutorial == null)
             tutorial = WorkshopTutorial.Begin(walker, gameCamera, serif, sans, checkpoint == null);
         if (quest == null)
             quest = FirwoodGateQuest.Begin(tutorial, walker, gameCamera);
-        quest.Restore(checkpoint?.keyFragments ?? 0, checkpoint?.gateOpen ?? false);
+        quest.Restore(checkpoint?.keyFragments ?? 0, (checkpoint?.gateOpen ?? false) || milestone >= Milestone.GateOpen);
         if (course == null)
             course = FirwoodTrailCourse.Begin(walker, serif);
+        if (lake == null)
+            lake = FrozenLakeStage.Begin(walker, gameCamera, serif);
+        else
+            lake.Restore();
+        if (!autosaveHooked)
+        {
+            GameProgress.Autosave += Autosave;
+            autosaveHooked = true;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (autosaveHooked) GameProgress.Autosave -= Autosave;
     }
 
     private IEnumerator ExitAfterClick()
@@ -402,7 +421,8 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 #endif
     }
 
-    private Button MenuButton(RectTransform parent, string title, float x, float y, float w, float h, bool primary, Action action)
+    private Button MenuButton(RectTransform parent, string title, float x, float y, float w, float h, bool primary, Action action,
+        int fontSize = 27)
     {
         var rect = At(parent, title, x, y, w, h);
         var image = rect.gameObject.AddComponent<Image>();
@@ -421,7 +441,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             fadeDuration = .13f
         };
         button.colors = colors;
-        var label = Label(rect, "Label", title, 25, 0, w - 50, h, 27, primary ? new Color(.10f, .14f, .17f) : Cream);
+        var label = Label(rect, "Label", title, 25, 0, w - 50, h, fontSize, primary ? new Color(.10f, .14f, .17f) : Cream);
         button.onClick.AddListener(() => { if (!switching) { Click(); action(); } });
         if (title == "Load Game" && !HasSave())
             label.color = Muted;

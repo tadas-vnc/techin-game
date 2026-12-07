@@ -6,6 +6,7 @@ using UnityEngine.UI;
 // The Firwood Trail beyond the gate: a roped-off path with fallen logs to jump. Touching a log trips
 // you and you tumble back to the start of the logs; powder drifts slow you to half speed.
 // Geometry comes from ArtSource/FirwoodTrailCourse.blend ("Firwood Trail Course" in the scene).
+// The trail carries on west through a rocky pass to the frozen lake (FrozenLakeStage).
 internal sealed class FirwoodTrailCourse : MonoBehaviour
 {
     public static bool Busy { get; private set; } // true during the trip transition
@@ -13,21 +14,25 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
     // Where a trip sends you: just past the warning sign, facing the first log.
     private static readonly Vector3 StartPoint = new(-30.0f, .05f, -6.0f);
     private const float StartYaw = -90f;
+    private const float CourseEntryX = -28.8f;          // passing the sign = arriving at the fallen logs
+    private const float CourseClearedX = -81.2f;        // the last log is at x = -80
+    private static readonly Vector3 ClearedPoint = new(-82.2f, .05f, -6.0f);
 
-    // Rope fence lines (Unity XZ). Keep in sync with the .blend.
+    // Rope fence lines (Unity XZ). Keep in sync with the .blend. Past x = -84 the frozen-lake model
+    // brings its own walls.
     private static readonly Vector2[] North =
         { new(-13.2f, 2.05f), new(-19.6f, 1.9f), new(-24.0f, -1.4f), new(-28.2f, -3.5f), new(-84.0f, -3.5f) };
     private static readonly Vector2[] South =
         { new(-13.2f, -1.05f), new(-19.0f, -2.9f), new(-24.6f, -6.2f), new(-27.6f, -8.5f), new(-84.0f, -8.5f) };
 
     private const float PowderSpeed = .5f;
-    private const float LogGrace = .03f; // grazing the very edge of a snowy log doesn't count
+    // Grazing the snowy edge of a log doesn't count: the trip hitbox is a slimmer core inside the log
+    // (radius ~.15 m of its ~.25 m) and stops short of the log ends.
+    private const float LogGrace = .1f;
+    private const float LogEndGrace = .25f;
     private const float StumbleVolume = .75f;
-    private static readonly Color GrinchGreen = new(.22f, .45f, .12f);
 
     private static readonly Color Ink = new(.24f, .14f, .08f);
-    private static readonly Color Night = new(.035f, .059f, .10f, 1f);
-    private static readonly Color Cream = new(0.985f, 0.951f, 0.87f);
 
     private struct Drift
     {
@@ -46,8 +51,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
     private bool wasInPowder;
     private AudioSource voice;
     private AudioClip thud;
-    private RectTransform wipe;
-    private CanvasGroup wipeText;
+    private ScreenWipe wipe;
 
     public static FirwoodTrailCourse Begin(WorkshopWalker walker, Font font)
     {
@@ -84,7 +88,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         }
         kick = MakeParticles("Powder kick", transform);
         ConfigureKick(kick);
-        BuildWipe();
+        wipe = ScreenWipe.Create(transform, font);
     }
 
     // Invisible walls along the rope fences keep you on the trail and out of the forest.
@@ -100,7 +104,6 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         }
         for (int i = 0; i < North.Length - 1; i++) Wall(North[i], North[i + 1]);
         for (int i = 0; i < South.Length - 1; i++) Wall(South[i], South[i + 1]);
-        Wall(North[^1], South[^1]);
     }
 
     private void AddLog(Transform log)
@@ -111,7 +114,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         capsule.direction = 2;
         capsule.center = mesh.center;
         capsule.radius = Mathf.Min(mesh.size.x, mesh.size.y) / 2 - LogGrace;
-        capsule.height = mesh.size.z;
+        capsule.height = mesh.size.z - LogEndGrace * 2;
         logs.Add(capsule);
     }
 
@@ -224,7 +227,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         Strike(rect, 474, 960, -1.2f);
 
         // ...and what the Grinch scrawled underneath when he heaped up the powder drifts.
-        var hand = Font.CreateDynamicFontFromOSFont(new[] { "Ink Free", "Segoe Print", "Comic Sans MS" }, 60) ?? font;
+        var hand = GrinchHandwriting.Font(font);
         var rng = new System.Random(1223);
         string[] scrawl =
         {
@@ -234,8 +237,8 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
             "Tick-tock... midnight won't wait for you!",
         };
         for (int i = 0; i < scrawl.Length; i++)
-            Scrawl(rect, hand, scrawl[i], 600 + i * 80, 60, -8 + i * 6, rng);
-        Scrawl(rect, hand, "- G.   heh heh heh", 935, 66, 450, rng);
+            GrinchHandwriting.Line(rect, hand, scrawl[i], 600 + i * 80, 60, -8 + i * 6, rng);
+        GrinchHandwriting.Line(rect, hand, "- G.   heh heh heh", 935, 66, 450, rng);
     }
 
     // A green slash through the rangers' promise.
@@ -248,44 +251,8 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         line.anchoredPosition = new Vector2(0, -y - 40);
         line.localRotation = Quaternion.Euler(0, 0, angle);
         var image = line.GetComponent<Image>();
-        image.color = GrinchGreen;
+        image.color = GrinchHandwriting.Green;
         image.raycastTarget = false;
-    }
-
-    // Crooked handwriting: every letter sits a little off the line, tilted and sized at random.
-    private static void Scrawl(RectTransform parent, Font hand, string text, float y, int size, float shiftX, System.Random rng)
-    {
-        float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-        hand.RequestCharactersInTexture(text, size);
-        float width = 0;
-        foreach (char c in text)
-            width += hand.GetCharacterInfo(c, out var info, size) ? info.advance : size * .3f;
-        float x = -width / 2 + shiftX;
-        float slope = R(-.025f, .025f); // the whole line drifts uphill or downhill
-        foreach (char c in text)
-        {
-            float advance = hand.GetCharacterInfo(c, out var info, size) ? info.advance : size * .3f;
-            if (c != ' ')
-            {
-                var letter = (RectTransform)new GameObject(c.ToString(), typeof(RectTransform)).transform;
-                letter.SetParent(parent, false);
-                letter.anchorMin = letter.anchorMax = new Vector2(.5f, 1);
-                letter.sizeDelta = new Vector2(size * 1.4f, size * 1.6f);
-                letter.anchoredPosition = new Vector2(x + advance / 2, -y - 40 - x * slope + R(-5f, 5f));
-                letter.localRotation = Quaternion.Euler(0, 0, R(-9f, 9f));
-                var t = letter.gameObject.AddComponent<Text>();
-                t.font = hand;
-                t.text = c.ToString();
-                t.fontSize = Mathf.RoundToInt(size * R(.9f, 1.12f));
-                t.fontStyle = FontStyle.Bold;
-                t.color = GrinchGreen;
-                t.alignment = TextAnchor.MiddleCenter;
-                t.horizontalOverflow = HorizontalWrapMode.Overflow;
-                t.verticalOverflow = VerticalWrapMode.Overflow;
-                t.raycastTarget = false;
-            }
-            x += advance;
-        }
     }
 
     private void SignLine(RectTransform parent, string text, float top, float height, int size, FontStyle style)
@@ -309,61 +276,6 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         t.raycastTarget = false;
     }
 
-    private void BuildWipe()
-    {
-        var canvasGo = new GameObject("Trip Transition", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        canvasGo.transform.SetParent(transform, false);
-        var canvas = canvasGo.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 35;
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1600, 900);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-
-        wipe = (RectTransform)new GameObject("Wipe", typeof(RectTransform), typeof(Image)).transform;
-        wipe.SetParent(canvasGo.transform, false);
-        wipe.GetComponent<Image>().color = Night;
-        wipe.GetComponent<Image>().raycastTarget = false;
-        wipe.offsetMin = wipe.offsetMax = Vector2.zero;
-        SetWipe(0, 0);
-
-        var textRect = (RectTransform)new GameObject("Tripped", typeof(RectTransform), typeof(CanvasGroup)).transform;
-        textRect.SetParent(canvasGo.transform, false);
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = textRect.offsetMax = Vector2.zero;
-        wipeText = textRect.GetComponent<CanvasGroup>();
-        wipeText.alpha = 0;
-        wipeText.blocksRaycasts = false;
-        var title = new GameObject("Title", typeof(RectTransform)).AddComponent<Text>();
-        title.rectTransform.SetParent(textRect, false);
-        title.rectTransform.sizeDelta = new Vector2(900, 110);
-        title.rectTransform.anchoredPosition = new Vector2(0, 26);
-        title.font = font;
-        title.fontSize = 64;
-        title.color = Cream;
-        title.alignment = TextAnchor.MiddleCenter;
-        title.text = "Whoops! You tripped.";
-        var sub = new GameObject("Subtitle", typeof(RectTransform)).AddComponent<Text>();
-        sub.rectTransform.SetParent(textRect, false);
-        sub.rectTransform.sizeDelta = new Vector2(900, 50);
-        sub.rectTransform.anchoredPosition = new Vector2(0, -42);
-        sub.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        sub.fontSize = 24;
-        sub.color = new Color(.93f, .77f, .47f);
-        sub.alignment = TextAnchor.MiddleCenter;
-        sub.text = "Back to the start of the fallen logs";
-    }
-
-    // The wipe covers the screen between x = from and x = to (0..1 of the width).
-    private void SetWipe(float from, float to)
-    {
-        wipe.anchorMin = new Vector2(from, 0);
-        wipe.anchorMax = new Vector2(to, 1);
-        wipe.gameObject.SetActive(to > from);
-    }
-
     // ---------- per frame ----------
 
     private void Update()
@@ -385,7 +297,14 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         if (inPowder && !wasInPowder) kick.Emit(14); // plunging in
         wasInPowder = inPowder;
 
-        if (walker.enabled && TouchingLog()) StartCoroutine(Trip());
+        if (!walker.enabled) return;
+        if (TouchingLog()) { StartCoroutine(Trip()); return; }
+
+        // Autosave checkpoints along the course.
+        if (feet.x < CourseEntryX && feet.x > CourseClearedX && feet.z < -2.5f)
+            GameProgress.Reach(Milestone.FallenLogs, StartPoint, StartYaw);
+        else if (feet.x < CourseClearedX && feet.x > -84f && GameProgress.Has(Milestone.FallenLogs))
+            GameProgress.Reach(Milestone.LogsCleared, ClearedPoint, StartYaw);
     }
 
     private bool TouchingLog()
@@ -413,34 +332,17 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
             voice.PlayOneShot(thud, StumbleVolume * WorkshopTitleMenu.SfxVolume);
         }
 
-        // Stumble forward (the view pitches down) while the night-blue wipe sweeps across.
+        // Stumble forward (the view pitches down) while the wipe sweeps across.
         var position = walker.transform.position;
         var facing = walker.transform.rotation;
         float pitch = walker.Pitch;
-        for (float t = 0; t < 1; t += Time.unscaledDeltaTime / .28f)
-        {
-            float k = t * t;
-            walker.Place(position, facing, Mathf.Lerp(pitch, 62f, Mathf.SmoothStep(0, 1, t)));
-            SetWipe(0, k);
-            wipeText.alpha = Mathf.Clamp01((t - .5f) * 2);
-            yield return null;
-        }
-        SetWipe(0, 1);
-        wipeText.alpha = 1;
-
-        walker.Place(StartPoint, Quaternion.Euler(0, StartYaw, 0), 4f);
-        wasInPowder = false;
-        yield return new WaitForSecondsRealtime(.55f);
-
-        for (float t = 0; t < 1; t += Time.unscaledDeltaTime / .3f)
-        {
-            float k = 1 - (1 - t) * (1 - t);
-            SetWipe(k, 1);
-            wipeText.alpha = 1 - Mathf.Clamp01(t * 2.5f);
-            yield return null;
-        }
-        SetWipe(0, 0);
-        wipeText.alpha = 0;
+        yield return wipe.Run("Whoops! You tripped.", "Back to the start of the fallen logs", default,
+            t => walker.Place(position, facing, Mathf.Lerp(pitch, 62f, Mathf.SmoothStep(0, 1, t))),
+            () =>
+            {
+                walker.Place(StartPoint, Quaternion.Euler(0, StartYaw, 0), 4f);
+                wasInPowder = false;
+            });
         walker.enabled = true;
         Busy = false;
     }
