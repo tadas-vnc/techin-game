@@ -77,6 +77,9 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private FirwoodGateQuest quest;
     private FirwoodTrailCourse course;
     private FrozenLakeStage lake;
+    private IcicleCaveStage cave;
+    private MuddleMazeStage maze;
+    private ShardCounter shardCounter;
     private bool switching;
     private bool playing;
 
@@ -334,7 +337,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         SyncGameplayMusic();
         var sfx = audioChannels[2];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -395,6 +398,18 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             lake = FrozenLakeStage.Begin(walker, gameCamera, serif);
         else
             lake.Restore();
+        if (cave == null)
+            cave = IcicleCaveStage.Begin(walker, gameCamera, serif);
+        else
+            cave.Restore();
+        if (maze == null)
+            maze = MuddleMazeStage.Begin(walker, gameCamera, serif);
+        else
+            maze.Restore();
+        if (shardCounter == null)
+            shardCounter = ShardCounter.Create(serif, sans);
+        else
+            shardCounter.Sync(false);
         if (!autosaveHooked)
         {
             GameProgress.Autosave += Autosave;

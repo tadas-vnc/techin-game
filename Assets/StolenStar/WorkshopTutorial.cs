@@ -43,7 +43,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         markerName = name;
     }
 
-    private enum Step { Move, Look, Jump, FindLetter, Done }
+    private enum Step { Move, Look, Jump, Sprint, FindLetter, Done }
 
     private WorkshopWalker walker;
     private CharacterController body;
@@ -189,7 +189,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         foreach (Transform child in keyRow) Destroy(child.gameObject);
         caps.Clear();
         int index = (int)next + 1;
-        stepLabel.text = next == Step.Done ? "TUTORIAL COMPLETE" : $"TUTORIAL  ·  {index} / 4";
+        stepLabel.text = next == Step.Done ? "TUTORIAL COMPLETE" : $"TUTORIAL  ·  {index} / 5";
         switch (next)
         {
             case Step.Move:
@@ -203,6 +203,10 @@ internal sealed class WorkshopTutorial : MonoBehaviour
             case Step.Jump:
                 instruction.text = "Press Space to jump";
                 AddCap("SPACE", Key.Space, 150);
+                break;
+            case Step.Sprint:
+                instruction.text = "Hold Shift while moving to sprint";
+                AddCap("SHIFT", Key.LeftShift, 96); AddCap("W", Key.W, 44);
                 break;
             case Step.FindLetter:
                 instruction.text = "Read the note pinned to the door";
@@ -417,6 +421,12 @@ internal sealed class WorkshopTutorial : MonoBehaviour
                     jumps++;
                     progress = Mathf.Min(1, jumps / 2f);
                 }
+                break;
+            case Step.Sprint:
+                // Sprint a few metres; the stamina bar shows up at the bottom while you do.
+                Vector3 run = walker.transform.position - lastPosition;
+                run.y = 0;
+                if (walker.IsSprinting) progress = Mathf.Min(1, progress + run.magnitude / 8f);
                 break;
         }
     }

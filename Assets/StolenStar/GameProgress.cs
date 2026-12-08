@@ -11,6 +11,11 @@ internal enum Milestone
     LogsCleared = 3,  // made it past the last log
     FirstShard = 4,   // picked up the first star shard (the frozen lake lies ahead)
     LakeCrossed = 5,  // reached the far shore of the frozen lake
+    CaveEntered = 6,  // stepped into the Icicle Cave
+    CaveCrossed = 7,  // leapt the last ledge over the cave chasm
+    SecondShard = 8,  // picked up the shard at the end of the Icicle Cave (the icefall shatters)
+    MazeEntered = 9,  // reached the bottom of the descent: the Muddle Maze
+    MazeSolved = 10,  // found the way out of the maze
 }
 
 internal static class GameProgress
@@ -26,12 +31,17 @@ internal static class GameProgress
 
     public static bool Has(Milestone m) => Reached >= m;
 
-    public static int Shards => Reached >= Milestone.FirstShard ? 1 : 0;
+    public static int Shards => Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
+
+    // True while Changed is being raised for a loaded save (nothing was just achieved).
+    public static bool Restoring { get; private set; }
 
     public static void Restore(Milestone m)
     {
         Reached = m;
-        Changed?.Invoke();
+        Restoring = true;
+        try { Changed?.Invoke(); }
+        finally { Restoring = false; }
     }
 
     public static void Reach(Milestone m, Vector3 position, float yaw)
@@ -50,6 +60,11 @@ internal static class GameProgress
         Milestone.LogsCleared => "Past the Fallen Logs",
         Milestone.FirstShard => "Frozen Lake Shore",
         Milestone.LakeCrossed => "Across the Frozen Lake",
+        Milestone.CaveEntered => "Icicle Cave",
+        Milestone.CaveCrossed => "Across the Cave Chasm",
+        Milestone.SecondShard => "Icicle Cave Shard",
+        Milestone.MazeEntered => "Muddle Maze",
+        Milestone.MazeSolved => "Past the Muddle Maze",
         _ => "Workshop",
     };
 
@@ -61,6 +76,12 @@ internal static class GameProgress
         if (p.x > -84f) return "Fallen Logs";
         if (p.x > -90.5f) return "Rocky Pass";
         if (p.x > -127f) return "Frozen Lake";
-        return "Across the Frozen Lake";
+        if (p.x > -136.4f) return "Across the Frozen Lake";
+        if (p.x > -152f) return "Icicle Cave";
+        if (p.x > -176f) return "Cave Chasm";
+        if (p.x > -193.3f) return "Across the Cave Chasm";
+        if (p.x > -205f) return "Cave Descent";
+        if (p.x > -232f) return "Muddle Maze";
+        return "Past the Muddle Maze";
     }
 }

@@ -233,32 +233,8 @@ internal sealed class FrozenLakeStage : MonoBehaviour
     // The note G. nailed to a stake at the water's edge.
     private void AddNoteText(Transform paper)
     {
-        // Where the paper hangs (from FrozenLake.blend), used if the mesh can't be read.
-        Vector3 center = new(-90.6f, 1.30f, -4.25f), normal = new Vector3(.849f, 0, -.529f).normalized, up = Vector3.up;
-        float width = .95f, height = .72f;
-        var mesh = paper.GetComponent<MeshFilter>().sharedMesh;
-        if (mesh != null && mesh.isReadable && mesh.vertexCount >= 4)
-        {
-            var corners = new List<Vector3>();
-            foreach (var v in mesh.vertices) corners.Add(paper.TransformPoint(v));
-            corners.Sort((a, b) => a.y.CompareTo(b.y));
-            Vector3 bottom = (corners[0] + corners[1]) / 2, top = (corners[^2] + corners[^1]) / 2;
-            up = (top - bottom).normalized;
-            normal = paper.TransformDirection(mesh.normals[0]).normalized;
-            center = (bottom + top) / 2;
-            width = Vector3.Distance(corners[^2], corners[^1]);
-            height = Vector3.Distance(bottom, top);
-        }
-
-        var canvasGo = new GameObject("Grinch note text", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        var rect = (RectTransform)canvasGo.transform;
-        rect.SetParent(paper, true);
-        rect.SetPositionAndRotation(center + normal * .004f, Quaternion.LookRotation(-normal, up)); // a UI canvas faces -forward
-        rect.localScale = Vector3.one * .001f / paper.lossyScale.x;
-        rect.sizeDelta = new Vector2(width, height) * 1000f;
-        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
-        canvasGo.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3;
-
+        // Fallback pose: where the paper hangs in FrozenLake.blend.
+        var rect = GrinchHandwriting.NoteCanvas(paper, new Vector3(-90.6f, 1.30f, -4.25f), new Vector3(.849f, 0, -.529f).normalized, .95f, .72f);
         var hand = GrinchHandwriting.Font(font);
         var rng = new System.Random(1224);
         GrinchHandwriting.Line(rect, hand, "Good luck getting across, slowpoke!", 0, 54, 0, rng);

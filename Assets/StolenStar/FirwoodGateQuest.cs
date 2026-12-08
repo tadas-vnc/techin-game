@@ -111,7 +111,12 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             int shards = GameProgress.Shards;
             string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
             float share = shards / (float)GameProgress.ShardTotal;
-            if (GameProgress.Has(Milestone.LakeCrossed)) return (count, "Follow the trail to the next shard", share);
+            if (GameProgress.Has(Milestone.MazeSolved)) return (count, "Follow the tunnel to the next shard", share);
+            if (GameProgress.Has(Milestone.MazeEntered)) return (count, "Find the way through the Muddle Maze", share);
+            if (GameProgress.Has(Milestone.SecondShard)) return (count, "Head down into the depths", share);
+            if (GameProgress.Has(Milestone.CaveCrossed)) return (count, "Grab the star shard at the end of the cave", share);
+            if (GameProgress.Has(Milestone.CaveEntered)) return (count, "Leap the ledges across the cave chasm", share);
+            if (GameProgress.Has(Milestone.LakeCrossed)) return (count, "Follow the trail into the cave", share);
             if (GameProgress.Has(Milestone.FirstShard)) return (count, "Cross the frozen lake", share);
             if (GameProgress.Has(Milestone.LogsCleared)) return ("FIRWOOD TRAIL", "Grab the star shard in the rocky pass", -1);
             return ("FIRWOOD TRAIL", "Follow the trail and get past the fallen logs", -1);

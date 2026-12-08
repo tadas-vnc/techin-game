@@ -15,6 +15,35 @@ internal static class GrinchHandwriting
         return hand != null ? hand : fallback;
     }
 
+    // A world-space canvas laid over a paper quad (its long edges up/down), 1000 units per metre.
+    // The fallback pose is used when the mesh can't be read.
+    public static RectTransform NoteCanvas(Transform paper, Vector3 center, Vector3 normal, float width, float height)
+    {
+        var up = Vector3.up;
+        var mesh = paper.GetComponent<MeshFilter>().sharedMesh;
+        if (mesh != null && mesh.isReadable && mesh.vertexCount >= 4)
+        {
+            var corners = new System.Collections.Generic.List<Vector3>();
+            foreach (var v in mesh.vertices) corners.Add(paper.TransformPoint(v));
+            corners.Sort((a, b) => a.y.CompareTo(b.y));
+            Vector3 bottom = (corners[0] + corners[1]) / 2, top = (corners[^2] + corners[^1]) / 2;
+            up = (top - bottom).normalized;
+            normal = paper.TransformDirection(mesh.normals[0]).normalized;
+            center = (bottom + top) / 2;
+            width = Vector3.Distance(corners[^2], corners[^1]);
+            height = Vector3.Distance(bottom, top);
+        }
+        var canvasGo = new GameObject("Grinch note text", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        var rect = (RectTransform)canvasGo.transform;
+        rect.SetParent(paper, true);
+        rect.SetPositionAndRotation(center + normal * .004f, Quaternion.LookRotation(-normal, up)); // a UI canvas faces -forward
+        rect.localScale = Vector3.one * .001f / paper.lossyScale.x;
+        rect.sizeDelta = new Vector2(width, height) * 1000f;
+        canvasGo.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        canvasGo.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3;
+        return rect;
+    }
+
     // y is measured down from the top edge of the parent (plus a 40-unit margin), shiftX from its centre.
     public static void Line(RectTransform parent, Font font, string text, float y, int size, float shiftX, System.Random rng)
     {
