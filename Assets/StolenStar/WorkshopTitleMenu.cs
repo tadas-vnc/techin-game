@@ -80,6 +80,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private IcicleCaveStage cave;
     private MuddleMazeStage maze;
     private AscentStage ascent;
+    private FrostbitePath frostbite;
     private ShardCounter shardCounter;
     private bool switching;
     private bool playing;
@@ -338,7 +339,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         SyncGameplayMusic();
         var sfx = audioChannels[2];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || FrostbitePath.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -408,9 +409,13 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         else
             maze.Restore();
         if (ascent == null)
-            ascent = AscentStage.Begin(walker, gameCamera, serif);
+            ascent = AscentStage.Begin(walker, gameCamera, serif, tutorial);
         else
             ascent.Restore();
+        if (frostbite == null)
+            frostbite = FrostbitePath.Begin(walker, gameCamera, serif);
+        else
+            frostbite.Restore();
         if (shardCounter == null)
             shardCounter = ShardCounter.Create(serif, sans);
         else

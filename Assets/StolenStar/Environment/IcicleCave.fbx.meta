@@ -77,6 +77,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Freezing snow
+    second: {fileID: 2100000, guid: 8037e81955dffb0409fe4f06c42bec92, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Freezing spike ice
+    second: {fileID: 2100000, guid: 78edb1b57ccb88d43abab9bfd7ac0a74, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Grinch note parchment
     second: {fileID: 2100000, guid: 7b1be63c3e8372d449c1a2165ab35452, type: 2}
   - first:
@@ -92,8 +102,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Moonlit snow
+    second: {fileID: 2100000, guid: ffc4e557c62512f4a940672a4bd1f4de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Note nail iron
     second: {fileID: 2100000, guid: 7f15d86ebae322b40b40da6a548fef2d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Path packed snow
+    second: {fileID: 2100000, guid: 730428e70e25ecd4aa7395fae98fd31e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

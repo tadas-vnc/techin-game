@@ -19,6 +19,8 @@ internal enum Milestone
     ClimbStarted = 11, // started up the Gauntlet, the climb out of the caves
     ClimbTopped = 12,  // made the last ledge of the Gauntlet
     FakeShard = 13,    // grabbed the "shard" by the cave mouth... and got coal and a note from G.
+    BlizzardHit = 14,  // stepped out onto Frostbite Path just as G.'s blizzard froze the snow beside it
+    PathCrossed = 15,  // made it to the far end of Frostbite Path
 }
 
 internal static class GameProgress
@@ -71,12 +73,15 @@ internal static class GameProgress
         Milestone.ClimbStarted => "The Gauntlet",
         Milestone.ClimbTopped => "Top of the Gauntlet",
         Milestone.FakeShard => "Mouth of the Gauntlet",
+        Milestone.BlizzardHit => "Frostbite Path",
+        Milestone.PathCrossed => "End of Frostbite Path",
         _ => "Workshop",
     };
 
     // Label for a manual save, from where the player stands.
     public static string PlaceAt(Vector3 p)
     {
+        if (p.x < -228f && p.x > -282f && p.z > -3f && p.y > .5f) return p.x > -237f ? "End of Frostbite Path" : "Frostbite Path";
         if (p.x > -13f) return "Workshop";
         if (p.x > -28.8f) return "Firwood Trail";
         if (p.x > -84f) return "Fallen Logs";
@@ -90,7 +95,6 @@ internal static class GameProgress
         if (p.x > -232f) return "Muddle Maze";
         if (p.x > -238.5f) return "Past the Muddle Maze";
         if (p.x > -281.5f) return "The Gauntlet";
-        if (p.x > -288f) return "Top of the Gauntlet";
-        return "Outside the Gauntlet";
+        return "Top of the Gauntlet";
     }
 }

@@ -10,15 +10,17 @@ using UnityEngine.UI;
 //   frozen pillars over a pit to jump between,
 //   a floor full of holes with hexed signs beside them (HexSigns: confused, then you stumble in),
 //   stone ledges over the pit with more icicles above,
-// and at the top, by the cave mouth, a star shard on a pedestal. It's a fake: grab it and it turns to
-// coal, with a note from G. Falling or getting hit sends you back to the bottom of the climb, which
-// re-hangs the icicles and re-arms the signs.
+// and at the top, where the tunnel ends in rock, a star shard on a pedestal. It's a fake: grab it and it
+// turns to coal, with a note from G. that stays on the pedestal to be read again. Once the note's been read
+// the ice sealing the side passage on the right cracks apart, and that passage leads out to Frostbite Path.
+// Falling or getting hit sends you back to the bottom of the climb, which re-hangs the icicles and
+// re-arms the signs.
 // Geometry is the "Ascent | ..." part of ArtSource/IcicleCave.blend (Blender x = -Unity x, y = -Unity z).
 internal sealed class AscentStage : MonoBehaviour
 {
     public static bool Busy { get; private set; } // falling, knocked out, or reading G.'s note
 
-    public const float MouthX = -288f;          // the cave mouth (outside of it is snow again)
+    public const float MouthX = -288f;          // the cliff face (the side passage comes out through it)
     private const float Yaw = -90f;             // facing up the climb, toward the mouth
     private static readonly Vector3 ClimbStart = new(-239.3f, -5f, -15f);
     private static readonly Vector3 TopSave = new(-282.4f, .75f, -15f);
@@ -31,6 +33,7 @@ internal sealed class AscentStage : MonoBehaviour
     private static readonly Color Knocked = new(.09f, .13f, .22f, 1f);
     private static readonly Color CrystalLight = new(.5f, .78f, 1f);
     private static readonly Color Paper = new(.95f, .9f, .76f);
+    private const float ReadRange = 2.1f;
 
     // Everything you can stand on past the ramp, as (from, to, top) along Blender x (= -Unity x).
     // Fall more than .7 m below the lowest surface near you and you've missed.
@@ -61,8 +64,14 @@ internal sealed class AscentStage : MonoBehaviour
     private CanvasGroup noteGroup;
     private RectTransform notePaper;
     private bool noteOpen;
+    private WorkshopTutorial tutorial;
+    private Renderer noteOnCoal;
+    private Transform exitIce;
+    private Collider exitIceCollider;
+    private ParticleSystem iceBurst;
+    private AudioClip shake;
 
-    public static AscentStage Begin(WorkshopWalker walker, Camera eyes, Font font)
+    public static AscentStage Begin(WorkshopWalker walker, Camera eyes, Font font, WorkshopTutorial tutorial)
     {
         var root = GameObject.Find("Icicle Cave");
         if (root == null) return null;
@@ -70,6 +79,7 @@ internal sealed class AscentStage : MonoBehaviour
         stage.walker = walker;
         stage.eyes = eyes;
         stage.font = font;
+        stage.tutorial = tutorial;
         stage.Build(root.transform);
         return stage;
     }
@@ -88,6 +98,8 @@ internal sealed class AscentStage : MonoBehaviour
         thud = Resources.Load<AudioClip>("Trail/Stumble");
         paperOpen = Resources.Load<AudioClip>("Letter/LetterOpen");
         paperClose = Resources.Load<AudioClip>("Letter/LetterClose");
+        var shakes = Resources.LoadAll<AudioClip>("Cave/Shake");
+        shake = shakes.Length > 0 ? shakes[0] : null;
         puff = Resources.Load<Material>("Materials/PowderPuff");
         icicles = new IcicleField(transform, puff);
         signs = new HexSigns(transform, walker, font, puff);
@@ -100,8 +112,15 @@ internal sealed class AscentStage : MonoBehaviour
             string n = child.name;
             if (!n.StartsWith("Ascent |")) continue;
             if (n == "Ascent | Tube" || n == "Ascent | Pit floor" || n == "Ascent | Pedestal" || n == "Ascent | Mound"
-                || n == "Ascent | Cliff" || n.StartsWith("Ascent | Floor") || n.StartsWith("Ascent | Platform") || n.StartsWith("Ascent | Ledge"))
+                || n == "Ascent | Cliff" || n == "Ascent | Side tunnel" || n == "Ascent | Dead end"
+                || n.StartsWith("Ascent | Floor") || n.StartsWith("Ascent | Platform") || n.StartsWith("Ascent | Ledge"))
                 child.gameObject.AddComponent<MeshCollider>();
+            else if (n == "Ascent | Exit ice")
+            {
+                exitIce = child;
+                exitIceCollider = child.gameObject.AddComponent<MeshCollider>();
+            }
+            else if (n == "Ascent | Coal note") noteOnCoal = child.GetComponent<Renderer>();
             else if (n.StartsWith("Ascent | Icicle")) icicleParts.Add(child);
             else if (n.StartsWith("Ascent | Sign")) signParts.Add(child);
             else if (n.StartsWith("Ascent | Glow crystals")) AddCrystalLight(child);
@@ -121,6 +140,7 @@ internal sealed class AscentStage : MonoBehaviour
         spot.y = Ground(Pedestal) + .55f;
         shard = StarShard.Create(transform, "Star shard (fake)", spot, puff);
         soot = MakeSoot();
+        iceBurst = MakeIceBurst();
         BuildNote();
         wipe = ScreenWipe.Create(transform, font);
         Restore();
@@ -178,6 +198,34 @@ internal sealed class AscentStage : MonoBehaviour
         g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
             new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .1f), new GradientAlphaKey(.8f, .5f), new GradientAlphaKey(0, 1) });
         fade.color = g;
+        var pr = ps.GetComponent<ParticleSystemRenderer>();
+        pr.sharedMaterial = puff;
+        pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return ps;
+    }
+
+    // Chips of ice when the seal on the side passage breaks.
+    private ParticleSystem MakeIceBurst()
+    {
+        var ps = new GameObject("Exit ice burst").AddComponent<ParticleSystem>();
+        ps.transform.SetParent(transform, false);
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.loop = false;
+        main.playOnAwake = false;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1.3f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 4.5f);
+        main.startSize = new ParticleSystem.MinMaxCurve(.05f, .18f);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(.75f, .92f, 1f, 1f), new Color(.45f, .95f, .4f, 1f));
+        main.gravityModifier = 1.1f;
+        main.maxParticles = 300;
+        var emission = ps.emission;
+        emission.rateOverTime = 0;
+        var shape = ps.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(2.2f, 3f, .3f);
         var pr = ps.GetComponent<ParticleSystemRenderer>();
         pr.sharedMaterial = puff;
         pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -332,6 +380,16 @@ internal sealed class AscentStage : MonoBehaviour
         yield return new WaitForSeconds(.9f);
 
         // And of course he left a note underneath it.
+        if (noteOnCoal != null) noteOnCoal.enabled = true;
+        yield return ReadNote();
+        // Reading it breaks the seal on the side passage: that's the way out now.
+        yield return OpenExit();
+        walker.enabled = true;
+        Busy = false;
+    }
+
+    private IEnumerator ReadNote()
+    {
         Play(paperOpen, .9f);
         noteOpen = true;
         yield return FadeNote(true);
@@ -339,8 +397,43 @@ internal sealed class AscentStage : MonoBehaviour
         Play(paperClose, .9f);
         yield return FadeNote(false);
         yield return null; // let this frame's Esc pass before the pause menu listens again
+    }
+
+    private IEnumerator Reread()
+    {
+        Busy = true;
+        walker.enabled = false;
+        yield return ReadNote();
         walker.enabled = true;
         Busy = false;
+    }
+
+    // The ice plugging the passage on the right shudders, glows G.'s green, and bursts apart.
+    private IEnumerator OpenExit()
+    {
+        if (exitIce == null || !exitIce.gameObject.activeSelf) yield break;
+        Vector3 home = exitIce.localPosition;
+        var r = exitIce.GetComponent<Renderer>();
+        var block = new MaterialPropertyBlock();
+        int emission = Shader.PropertyToID("_EmissionColor");
+        Play(shake, 1f);
+        for (float t = 0; t < 1; t += Time.deltaTime / .9f)
+        {
+            exitIce.localPosition = home + Random.insideUnitSphere * .03f * t;
+            r.GetPropertyBlock(block);
+            block.SetColor(emission, HexSigns.Hex * (t * t * 1.4f));
+            r.SetPropertyBlock(block);
+            yield return null;
+        }
+        Play(crack, 1f);
+        iceBurst.transform.SetPositionAndRotation(r.bounds.center, exitIce.rotation);
+        iceBurst.Emit(160);
+        soot.transform.position = r.bounds.center;
+        soot.Emit(30);
+        exitIce.localPosition = home;
+        r.SetPropertyBlock(null);
+        exitIce.gameObject.SetActive(false);
+        yield return new WaitForSeconds(.5f);
     }
 
     // ---------- falling / getting hit ----------
@@ -430,6 +523,12 @@ internal sealed class AscentStage : MonoBehaviour
             coal.transform.localPosition = Vector3.zero;
             coal.transform.localRotation = Quaternion.identity;
         }
+        if (noteOnCoal != null) noteOnCoal.enabled = turned;
+        if (exitIce != null)
+        {
+            exitIce.gameObject.SetActive(!turned);
+            exitIce.GetComponent<Renderer>().SetPropertyBlock(null);
+        }
     }
 
     private void Update()
@@ -448,7 +547,7 @@ internal sealed class AscentStage : MonoBehaviour
         if (Busy || !walker.enabled) return;
         Vector3 p = walker.transform.position;
         float bx = -p.x;
-        if (bx < 238f || p.x < MouthX - 6f) return; // not in the Gauntlet
+        if (bx < 238f || p.x < MouthX - 6f || p.z > -7.5f) return; // not in the Gauntlet
 
         if (GameProgress.Has(Milestone.MazeSolved) && p.x < StartedX)
             GameProgress.Reach(Milestone.ClimbStarted, ClimbStart + Vector3.up * .05f, Yaw);
@@ -459,6 +558,15 @@ internal sealed class AscentStage : MonoBehaviour
         {
             StartCoroutine(TurnToCoal());
             return;
+        }
+        if (noteOnCoal != null && noteOnCoal.enabled && CanRead())
+        {
+            tutorial?.OfferPrompt("Read G.'s note");
+            if (Keyboard.current?.eKey.wasPressedThisFrame == true)
+            {
+                StartCoroutine(Reread());
+                return;
+            }
         }
         if (p.x < PitFromX && p.x > MouthX && p.y < LowestFooting(bx) - .7f)
         {
@@ -471,6 +579,13 @@ internal sealed class AscentStage : MonoBehaviour
             return;
         }
         signs.Check(p);
+    }
+
+    private bool CanRead()
+    {
+        Vector3 eye = eyes.transform.position;
+        Vector3 to = noteOnCoal.bounds.center - eye;
+        return to.magnitude < ReadRange && Vector3.Dot(eyes.transform.forward, to.normalized) > .55f;
     }
 
     private void OnDestroy()
