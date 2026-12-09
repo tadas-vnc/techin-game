@@ -14,6 +14,15 @@ internal sealed class StarShard : MonoBehaviour
 
     public bool Taken { get; private set; }
     public Vector3 Home => home;
+    public Transform Model => model;
+    public Light Glow => glow;
+
+    // Stops it bobbing and sparkling so a stage can animate it itself (the Gauntlet's fake shard).
+    public void Hold()
+    {
+        Taken = true;
+        sparkle.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+    }
 
     public static StarShard Create(Transform parent, string name, Vector3 home, Material puff)
     {
@@ -109,6 +118,9 @@ internal sealed class StarShard : MonoBehaviour
         model.gameObject.SetActive(!taken);
         model.position = home;
         model.localScale = Vector3.one;
+        model.rotation = Quaternion.identity;
+        glow.enabled = true;
+        glow.color = Gold;
         glow.intensity = 2.2f;
         if (taken) sparkle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         else sparkle.Play();

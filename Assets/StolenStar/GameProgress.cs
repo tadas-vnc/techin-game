@@ -16,6 +16,9 @@ internal enum Milestone
     SecondShard = 8,  // picked up the shard at the end of the Icicle Cave (the icefall shatters)
     MazeEntered = 9,  // reached the bottom of the descent: the Muddle Maze
     MazeSolved = 10,  // found the way out of the maze
+    ClimbStarted = 11, // started up the Gauntlet, the climb out of the caves
+    ClimbTopped = 12,  // made the last ledge of the Gauntlet
+    FakeShard = 13,    // grabbed the "shard" by the cave mouth... and got coal and a note from G.
 }
 
 internal static class GameProgress
@@ -65,6 +68,9 @@ internal static class GameProgress
         Milestone.SecondShard => "Icicle Cave Shard",
         Milestone.MazeEntered => "Muddle Maze",
         Milestone.MazeSolved => "Past the Muddle Maze",
+        Milestone.ClimbStarted => "The Gauntlet",
+        Milestone.ClimbTopped => "Top of the Gauntlet",
+        Milestone.FakeShard => "Mouth of the Gauntlet",
         _ => "Workshop",
     };
 
@@ -82,6 +88,9 @@ internal static class GameProgress
         if (p.x > -193.3f) return "Across the Cave Chasm";
         if (p.x > -205f) return "Cave Descent";
         if (p.x > -232f) return "Muddle Maze";
-        return "Past the Muddle Maze";
+        if (p.x > -238.5f) return "Past the Muddle Maze";
+        if (p.x > -281.5f) return "The Gauntlet";
+        if (p.x > -288f) return "Top of the Gauntlet";
+        return "Outside the Gauntlet";
     }
 }

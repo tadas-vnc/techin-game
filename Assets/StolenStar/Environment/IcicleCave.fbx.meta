@@ -7,6 +7,21 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Ascent frost top
+    second: {fileID: 2100000, guid: d9e37184ee855c0499bae333570a1370, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ascent ice pillar
+    second: {fileID: 2100000, guid: d9658d076fdeced4a9734a39321e6f19, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ascent powder
+    second: {fileID: 2100000, guid: e6d8f74831d5f2f4187c15a48d5aa160, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Cave floor stone
     second: {fileID: 2100000, guid: 5ab9ca907de5995418f426e965c74706, type: 2}
   - first:
@@ -54,6 +69,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Cave rock
     second: {fileID: 2100000, guid: 61336705eb7a1f048b7d4bbcb362f4d7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Coal lump
+    second: {fileID: 2100000, guid: 1a94fd96646ac07498249cb4885184d8, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

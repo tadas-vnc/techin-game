@@ -34,17 +34,10 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
 
     private static readonly Color Ink = new(.24f, .14f, .08f);
 
-    private struct Drift
-    {
-        public Vector3 center;
-        public float rx, rz, top;
-    }
-
     private WorkshopWalker walker;
     private CharacterController body;
     private Font font;
     private readonly HashSet<Collider> logs = new();
-    private readonly List<Drift> drifts = new();
     private readonly Collider[] hits = new Collider[12];
     private Material puff;
     private ParticleSystem kick;
@@ -83,7 +76,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         foreach (Transform child in root)
         {
             if (child.name.StartsWith("Course | Log")) AddLog(child);
-            else if (child.name.StartsWith("Course | Powder drift")) AddDrift(child);
+            else if (child.name.StartsWith("Course | Powder drift")) PowderDrifts.Add(child, puff);
             else if (child.name == "Course | Sign board") AddSignText(child);
         }
         kick = MakeParticles("Powder kick", transform);
@@ -116,41 +109,6 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         capsule.radius = Mathf.Min(mesh.size.x, mesh.size.y) / 2 - LogGrace;
         capsule.height = mesh.size.z - LogEndGrace * 2;
         logs.Add(capsule);
-    }
-
-    private void AddDrift(Transform drift)
-    {
-        var r = drift.GetComponent<Renderer>().bounds;
-        var d = new Drift
-        {
-            center = new Vector3(r.center.x, r.min.y, r.center.z),
-            rx = r.extents.x * .92f, rz = r.extents.z * .92f, top = r.max.y
-        };
-        drifts.Add(d);
-
-        // Loose powder glitters and swirls up off the drift.
-        var sparkle = MakeParticles("Powder sparkle", drift);
-        sparkle.transform.position = new Vector3(d.center.x, d.top - .18f, d.center.z);
-        var main = sparkle.main;
-        main.loop = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(2f, 3.2f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(.04f, .18f);
-        main.startSize = new ParticleSystem.MinMaxCurve(.03f, .075f);
-        main.startColor = new Color(1, 1, 1, .9f);
-        main.gravityModifier = -.015f;
-        main.maxParticles = 80;
-        var emission = sparkle.emission;
-        emission.rateOverTime = Mathf.Clamp(d.rx * d.rz * 4f, 4f, 22f);
-        var shape = sparkle.shape;
-        shape.enabled = true;
-        shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(d.rx * 1.6f, .25f, d.rz * 1.6f);
-        var noise = sparkle.noise;
-        noise.enabled = true;
-        noise.strength = .18f;
-        noise.frequency = .6f;
-        FadeInOut(sparkle);
-        sparkle.Play();
     }
 
     private ParticleSystem MakeParticles(string name, Transform parent)
@@ -283,12 +241,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         if (walker == null || Busy || Time.timeScale == 0) return;
         Vector3 feet = walker.transform.position;
 
-        bool inPowder = false;
-        foreach (var d in drifts)
-        {
-            float x = (feet.x - d.center.x) / d.rx, z = (feet.z - d.center.z) / d.rz;
-            if (x * x + z * z < 1 && feet.y < d.top + .05f) { inPowder = true; break; }
-        }
+        bool inPowder = PowderDrifts.Contains(feet); // the trail's drifts and any other stage's
         walker.SpeedMultiplier = inPowder ? PowderSpeed : 1f;
 
         kick.transform.position = feet + Vector3.up * .15f;
