@@ -18,8 +18,9 @@ internal sealed class FrostbitePath : MonoBehaviour
     private static readonly Vector3 PathStart = new(-279.3f, 3.66f, -0.05f);
     private const float StartS = 0f;               // trail distance of Centre[0] (one point per metre after)
     private const float BandFrom = -1.6f;          // the freezing snow starts here: back beside the hood, so there's no gap at the mouth
-    private const float BandTo = 52.5f;            // ...and ends here
-    private const float EndS = 52f;                // far end of the path
+    private const float BandTo = 51.7f;            // ...and ends here (anywhere past the end of the trail measures as 52)
+    private const float EndS = 49f;                // past the last drift: the path is crossed
+    private const float ShardS = 51f;              // the third star shard floats here, over the end of the trail
     private const float SafeHalfWidth = 1.18f;     // feet further than this from the centre line touch the crust
     private const float CrustHeight = .2f;         // drifts across the trail stand this high
     private static readonly Color Frozen = new(.1f, .27f, .42f, 1f);
@@ -63,6 +64,8 @@ internal sealed class FrostbitePath : MonoBehaviour
     private AudioClip freeze, crackle, storming, freezing;
     private AudioClip[] crunch;
     private readonly List<Piece> pieces = new();
+    private StarShard shard;
+    private AudioClip shardClip;
     private ParticleSystem blizzard, mist, glints;
     private Material puff;
     private Image whiteout;
@@ -122,6 +125,9 @@ internal sealed class FrostbitePath : MonoBehaviour
             pieces.Add(new Piece { t = child, r = r, s = TrailDistance(r.bounds.center, out _) });
         }
         pieces.Sort((a, b) => a.s.CompareTo(b.s));
+
+        shardClip = Resources.Load<AudioClip>("Gate/KeyRestored");
+        shard = StarShard.Create(transform, "Star shard 3", TrailPoint(ShardS) + Vector3.up * 1.15f, puff);
 
         blizzard = MakeBlizzard();
         mist = MakeMist();
@@ -531,6 +537,7 @@ internal sealed class FrostbitePath : MonoBehaviour
         whiteout.color = Color.clear;
         frost.color = Color.clear;
         ShowFreezing(GameProgress.Has(Milestone.BlizzardHit) ? 1 : 0);
+        if (shard != null) shard.Restore(GameProgress.Has(Milestone.ThirdShard));
         storm = stormGoal = 0;
     }
 
@@ -581,7 +588,14 @@ internal sealed class FrostbitePath : MonoBehaviour
             return;
         }
         if (TrailDistance(p, out float off) >= EndS && off < 3f)
-            GameProgress.Reach(Milestone.PathCrossed, p, walker.transform.eulerAngles.y);
+            GameProgress.Reach(Milestone.PathCrossed, TrailPoint(EndS + .3f) + Vector3.up * .05f, 90f);
+        // (The trail is narrower than the reach, so there's no slipping past it.)
+        if (GameProgress.Has(Milestone.PathCrossed) && shard != null && shard.InReach(p, 1.35f))
+        {
+            Play(shardClip, .9f);
+            GameProgress.Reach(Milestone.ThirdShard, TrailPoint(ShardS) + Vector3.up * .05f, 90f);
+            StartCoroutine(shard.Take(eyes));
+        }
     }
 
     private void OnDestroy()

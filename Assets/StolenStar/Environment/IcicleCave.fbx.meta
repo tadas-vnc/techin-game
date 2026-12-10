@@ -119,6 +119,31 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Sign post wood
     second: {fileID: 2100000, guid: 773692ee162ffed478245f7c86b30c0d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smoke crate slat
+    second: {fileID: 2100000, guid: d8881440c5889b44589db893f5880800, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smoke crate wood
+    second: {fileID: 2100000, guid: 8610ad04e82637746bb94aed398325f7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smoke machine brass
+    second: {fileID: 2100000, guid: a8f2825c7b65fee409965a02e9d63990, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smoke machine glow
+    second: {fileID: 2100000, guid: 08bc8782ccbd6a14a877723edb824d30, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Smoke machine iron
+    second: {fileID: 2100000, guid: caacd2026a9f9154eb3c0d04e86c9fd5, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

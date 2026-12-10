@@ -21,6 +21,9 @@ internal enum Milestone
     FakeShard = 13,    // grabbed the "shard" by the cave mouth... and got coal and a note from G.
     BlizzardHit = 14,  // stepped out onto Frostbite Path just as G.'s blizzard froze the snow beside it
     PathCrossed = 15,  // made it to the far end of Frostbite Path
+    ThirdShard = 16,   // picked up the shard at the end of Frostbite Path
+    SmokeEntered = 17, // stepped into Smog Hollow, where G.'s smoke machines are
+    SmokeCleared = 18, // got past the machines at the far end of Smog Hollow
 }
 
 internal static class GameProgress
@@ -36,7 +39,7 @@ internal static class GameProgress
 
     public static bool Has(Milestone m) => Reached >= m;
 
-    public static int Shards => Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
+    public static int Shards => Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
 
     // True while Changed is being raised for a loaded save (nothing was just achieved).
     public static bool Restoring { get; private set; }
@@ -75,12 +78,16 @@ internal static class GameProgress
         Milestone.FakeShard => "Mouth of the Gauntlet",
         Milestone.BlizzardHit => "Frostbite Path",
         Milestone.PathCrossed => "End of Frostbite Path",
+        Milestone.ThirdShard => "Frostbite Path Shard",
+        Milestone.SmokeEntered => "Smog Hollow",
+        Milestone.SmokeCleared => "Past Smog Hollow",
         _ => "Workshop",
     };
 
     // Label for a manual save, from where the player stands.
     public static string PlaceAt(Vector3 p)
     {
+        if (p.x > -232.5f && p.x < -165f && p.z > 7f && p.y > .5f) return p.x > -177.5f ? "Past Smog Hollow" : "Smog Hollow";
         if (p.x < -228f && p.x > -282f && p.z > -3f && p.y > .5f) return p.x > -237f ? "End of Frostbite Path" : "Frostbite Path";
         if (p.x > -13f) return "Workshop";
         if (p.x > -28.8f) return "Firwood Trail";

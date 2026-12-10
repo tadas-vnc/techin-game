@@ -13,7 +13,10 @@ internal sealed class WorkshopWalker : MonoBehaviour
     private int lastStep = -1;
     private int lastJump = -1;
     private const float JumpVolume = .3f; // jump takes are ~2-3x hotter than the footstep takes
-    private bool wasGrounded = true;
+    // Off the ground for less than this doesn't count as a fall: you can still jump, and touching down is silent.
+    private const float AirGrace = .12f;
+    private float airTime;
+    private bool jumping;
     private const float StepLength = 1.15f;
     private const float StepVolume = .6f;
     public float Pitch { get; private set; }
@@ -48,6 +51,9 @@ internal sealed class WorkshopWalker : MonoBehaviour
 
         steps = Resources.LoadAll<AudioClip>("Footsteps");
         jumps = Resources.LoadAll<AudioClip>("Jump");
+        woodSteps = Resources.LoadAll<AudioClip>("Wood/Steps");
+        woodJumps = Resources.LoadAll<AudioClip>("Wood/Jump");
+        woodLandings = Resources.LoadAll<AudioClip>("Wood/Land");
         feet = gameObject.AddComponent<AudioSource>();
         feet.playOnAwake = false;
         feet.spatialBlend = 0;
@@ -64,9 +70,19 @@ internal sealed class WorkshopWalker : MonoBehaviour
     public float LandOverrideVolume { get; set; } = 1f;
     private int lastLand = -1;
 
+    // Boots on wood: G.'s crates in Smog Hollow. Looked up whenever a sound is due, so it always matches
+    // what's underfoot at that moment, even when hopping from snow to crate and back.
+    private const float WoodStepVolume = .5f, WoodJumpVolume = .3f, WoodLandVolume = .4f;
+    private AudioClip[] woodSteps, woodJumps, woodLandings;
+
+    private bool OnWood() =>
+        Physics.SphereCast(transform.position + Vector3.up * .35f, .24f, Vector3.down, out var hit, .4f, ~0, QueryTriggerInteraction.Ignore)
+        && hit.collider.name.StartsWith("Smoke | Crates");
+
     private void PlayStep(float loudness = 1)
     {
-        if (StepOverride != null && StepOverride.Length > 0) PlayVaried(StepOverride, ref lastStep, StepVolume * loudness * StepOverrideVolume);
+        if (OnWood()) PlayVaried(woodSteps, ref lastStep, StepVolume * loudness * WoodStepVolume);
+        else if (StepOverride != null && StepOverride.Length > 0) PlayVaried(StepOverride, ref lastStep, StepVolume * loudness * StepOverrideVolume);
         else PlayVaried(steps, ref lastStep, StepVolume * loudness);
     }
 
@@ -88,6 +104,8 @@ internal sealed class WorkshopWalker : MonoBehaviour
         body.enabled = true;
         Pitch = Mathf.Clamp(pitch, -85, 85);
         verticalSpeed = 0;
+        airTime = 0;
+        jumping = false;
         Aim();
     }
 
@@ -112,15 +130,15 @@ internal sealed class WorkshopWalker : MonoBehaviour
         Pitch = Mathf.Clamp(Pitch - delta.y * .10f, -85, 85);
         var movement = Vector3.ClampMagnitude(transform.right * ((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0))
             + transform.forward * ((keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0)), 1) * flip;
-        if (body.isGrounded && verticalSpeed <= 0)
+        bool standing = body.isGrounded && verticalSpeed <= 0;
+        if (standing) verticalSpeed = -2f;
+        if (keys.spaceKey.wasPressedThisFrame && (standing || !jumping && airTime < AirGrace))
         {
-            verticalSpeed = -2f;
-            if (keys.spaceKey.wasPressedThisFrame)
-            {
-                verticalSpeed = 5.2f;
-                if (JumpOverride != null && JumpOverride.Length > 0) PlayVaried(JumpOverride, ref lastJump, JumpOverrideVolume);
-                else PlayVaried(jumps, ref lastJump, JumpVolume);
-            }
+            verticalSpeed = 5.2f;
+            jumping = true;
+            if (OnWood()) PlayVaried(woodJumps, ref lastJump, WoodJumpVolume);
+            else if (JumpOverride != null && JumpOverride.Length > 0) PlayVaried(JumpOverride, ref lastJump, JumpOverrideVolume);
+            else PlayVaried(jumps, ref lastJump, JumpVolume);
         }
         verticalSpeed -= 17f * Time.deltaTime;
         var before = transform.position;
@@ -129,8 +147,22 @@ internal sealed class WorkshopWalker : MonoBehaviour
         float speed = 3.3f * SpeedMultiplier * (IsSprinting ? SprintMultiplier : 1f);
         var hit = body.Move((movement * speed + Vector3.up * verticalSpeed) * Time.deltaTime);
         if ((hit & CollisionFlags.Above) != 0 && verticalSpeed > 0) verticalSpeed = 0;
+        if (standing && !jumping && !body.isGrounded) StickToSlope(before);
         Footsteps(before);
         Aim();
+    }
+
+    // Walking down a steep slope outruns the fall and leaves the boots skipping along in the air.
+    // Pull them back down, but only as far as a walkable slope could have dropped, so ledges still drop you.
+    private void StickToSlope(Vector3 before)
+    {
+        var moved = transform.position - before;
+        moved.y = 0;
+        const float lift = .35f, radius = .24f;
+        float reach = moved.magnitude * 1.2f + .06f;
+        if (Physics.SphereCast(transform.position + Vector3.up * lift, radius, Vector3.down, out var hit, lift - radius + reach, ~0, QueryTriggerInteraction.Ignore)
+            && hit.normal.y > .6f)
+            body.Move(Vector3.down * reach);
     }
 
     private void UpdateStamina(bool wantsSprint)
@@ -153,13 +185,14 @@ internal sealed class WorkshopWalker : MonoBehaviour
     private void Footsteps(Vector3 before)
     {
         bool grounded = body.isGrounded;
-        if (grounded && !wasGrounded)
+        if (grounded && (jumping && verticalSpeed <= 0 || airTime >= AirGrace))
         {
-            if (LandOverride != null && LandOverride.Length > 0) PlayVaried(LandOverride, ref lastLand, LandOverrideVolume);
+            if (OnWood()) PlayVaried(woodLandings, ref lastLand, WoodLandVolume);
+            else if (LandOverride != null && LandOverride.Length > 0) PlayVaried(LandOverride, ref lastLand, LandOverrideVolume);
             else PlayStep(1.2f); // landing from a jump
             strideLeft = StepLength;
         }
-        else if (grounded)
+        else if (grounded || !jumping && airTime < AirGrace)
         {
             var moved = transform.position - before;
             moved.y = 0;
@@ -172,6 +205,11 @@ internal sealed class WorkshopWalker : MonoBehaviour
             // Standing still: the next step lands soon after moving again, not a full stride later.
             if (moved.sqrMagnitude < 1e-8f) strideLeft = Mathf.Min(strideLeft, StepLength * .35f);
         }
-        wasGrounded = grounded;
+        if (grounded)
+        {
+            airTime = 0;
+            if (verticalSpeed <= 0) jumping = false;
+        }
+        else airTime += Time.deltaTime;
     }
 }

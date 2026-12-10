@@ -152,7 +152,7 @@ internal sealed class MuddleMazeStage : MonoBehaviour
         if (GameProgress.Has(Milestone.MazeEntered) && p.x < SolvedX)
             GameProgress.Reach(Milestone.MazeSolved, new Vector3(ExitSave.x, FloorY + .05f, ExitSave.z), Yaw);
 
-        if (p.x > MazeFromX || p.x < MazeToX) return;
+        if (p.x > MazeFromX || p.x < MazeToX || p.y > 0) return; // (Smog Hollow passes by up above)
         if (p.y < FallY)
         {
             StartCoroutine(SendBack());

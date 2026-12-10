@@ -256,7 +256,8 @@ internal sealed class IcicleCaveStage : MonoBehaviour
         if (walker == null) return;
         Vector3 p = walker.transform.position;
         // The maze and the Ascent beyond it are all rock underfoot too.
-        bool nowInCave = p.x < MouthX + .3f && ((p.z > -10.5f && p.z < -1.5f) || p.x < -193f) && p.x > AscentStage.MouthX;
+        bool nowInCave = p.x < MouthX + .3f && ((p.z > -10.5f && p.z < -1.5f) || p.x < -193f) && p.x > AscentStage.MouthX
+            && !(p.z > -1.6f && p.y > 0); // (Frostbite Path and Smog Hollow run past outside, in the snow)
         if (nowInCave != inCave)
         {
             inCave = nowInCave;
