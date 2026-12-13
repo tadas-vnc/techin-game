@@ -351,14 +351,15 @@ internal sealed class BatBurrow : MonoBehaviour
 
     private readonly Dictionary<Material, Material> unlit = new();
 
-    // A copy of a toon material that the sun barely reaches, with outlines that don't glow brown in the dark.
+    // A copy of a toon material that the sun barely reaches (except at the far mouth), without outlines.
     private Material Unlit(Material m)
     {
         if (m == null || !m.HasProperty("_MainLightScale")) return m;
         if (unlit.TryGetValue(m, out var copy)) return copy;
         copy = new Material(m) { name = m.name + " (burrow)" };
         copy.SetFloat("_MainLightScale", TunnelSunlight);
-        if (copy.HasProperty("_OutlineColor")) copy.SetColor("_OutlineColor", new Color(.02f, .018f, .02f, 1f));
+        // No outline shell: the burrow's walls are open-backed, and at the bright mouth the shell's inside shows as a slab.
+        copy.SetShaderPassEnabled("SRPDefaultUnlit", false);
         unlit[m] = copy;
         return copy;
     }
@@ -399,6 +400,10 @@ internal sealed class BatBurrow : MonoBehaviour
         }
         Physics.SyncTransforms();
         CutSnowfield();
+        // The far mouth gets its daylight back: the sun reaches in over the last few metres (StolenStarToon SunReach).
+        Vector3 mouth = Point(Length) + Ahead(Length - .5f) * .6f + Vector3.up * 1.2f;
+        Shader.SetGlobalVector("_DaylightFrom", Point(Length - 6.5f) + Vector3.up * 1.2f);
+        Shader.SetGlobalVector("_DaylightTo", new Vector4(mouth.x, mouth.y, mouth.z, 8f));
         sun = RenderSettings.sun;
         if (sun == null) sun = GameObject.Find("Winter Sun")?.GetComponent<Light>();
 
@@ -1149,5 +1154,6 @@ internal sealed class BatBurrow : MonoBehaviour
     {
         Busy = false;
         Undarken();
+        Shader.SetGlobalVector("_DaylightTo", Vector4.zero);
     }
 }

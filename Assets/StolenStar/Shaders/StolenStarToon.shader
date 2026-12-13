@@ -53,6 +53,20 @@ Shader "Stolen Star/Toon"
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+
+        // Global: where a dark (low _MainLightScale) tunnel opens to daylight again. The sun comes back over the
+        // stretch from _DaylightFrom to _DaylightTo, within _DaylightTo.w metres of the mouth (w = 0: off).
+        float4 _DaylightFrom;
+        float4 _DaylightTo;
+
+        half SunReach(float3 positionWS)
+        {
+            if (_DaylightTo.w <= 0) return _MainLightScale;
+            float3 ab = _DaylightTo.xyz - _DaylightFrom.xyz;
+            float t = saturate(dot(positionWS - _DaylightFrom.xyz, ab) / max(dot(ab, ab), 1e-4));
+            float near = 1 - smoothstep(_DaylightTo.w * .7, _DaylightTo.w, distance(positionWS, _DaylightTo.xyz));
+            return lerp(_MainLightScale, 1, smoothstep(0, 1, t) * near);
+        }
         ENDHLSL
 
         Pass
@@ -139,7 +153,7 @@ Shader "Stolen Star/Toon"
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
-                mainLight.color *= _MainLightScale; // deep cave rock never sees the sun, wherever it's looked at from
+                mainLight.color *= SunReach(input.positionWS); // deep cave rock never sees the sun, wherever it's looked at from (but its mouth does)
                 half3 color = ShadeLight(mainLight, normalWS, viewWS, albedo, 1.0h);
 
                 // Rim on the lit side only (FG_Toon: facing 0.55..0.6 times the light band).
