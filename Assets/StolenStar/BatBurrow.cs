@@ -183,6 +183,13 @@ internal sealed class BatBurrow : MonoBehaviour
         return s > 1.5f && s < Length - .2f && off < 2.75f && g.y > floor - 1f && g.y < floor + 7f;
     }
 
+    // Within the passage itself: between the walls, above the floor and under the roof.
+    private static bool InsideTunnel(Vector3 g)
+    {
+        float s = Along(g, out float off, out float floor);
+        return s > 1f && s < Length - .2f && off < 1.45f && g.y > floor + .15f && g.y < floor + 3.7f;
+    }
+
     private static bool MightTouchTunnel(Vector3 a, Vector3 b, Vector3 c)
     {
         Vector3 g = (a + b + c) / 3f;
@@ -238,7 +245,7 @@ internal sealed class BatBurrow : MonoBehaviour
             }
             Vector3 g = (wa + wb + wc) / 3f;
             if (!OverTunnel(g)) keep.Add(a, b, c);
-            else if (Covered(g)) dropped++;
+            else if (Covered(g) || InsideTunnel(wa) || InsideTunnel(wb) || InsideTunnel(wc) || InsideTunnel(g)) dropped++; // (inside it, snow would float in the passage)
             else lid.Add(a, b, c);
         }
 
@@ -468,6 +475,10 @@ internal sealed class BatBurrow : MonoBehaviour
             else if (n == "Dark | Bat wing R") batWingR = child.gameObject;
             else if (n == "Dark | Grinch note") AddNoteText(child);
         }
+        // The exit hood and the hill were cut open where the burrow passes through them: give them an inside too,
+        // or you see through the cut (and their brown outline shell) into the snow beyond.
+        foreach (var name in new[] { "Ascent | Exit hood", "Ascent | Mound" })
+            if (root.Find(name) is Transform cutOpen) DoubleSided(cutOpen);
         Physics.SyncTransforms();
         CutSnowfield();
         // The far mouth gets its daylight back: the sun reaches in over the last few metres (StolenStarToon SunReach).
