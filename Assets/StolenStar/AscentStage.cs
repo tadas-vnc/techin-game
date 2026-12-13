@@ -548,6 +548,7 @@ internal sealed class AscentStage : MonoBehaviour
         Vector3 p = walker.transform.position;
         float bx = -p.x;
         if (bx < 238f || p.x < MouthX - 6f || p.z > -7.5f) return; // not in the Gauntlet
+        if (BatBurrow.InTunnel(p)) return; // Batwing Burrow runs under here
 
         if (GameProgress.Has(Milestone.MazeSolved) && p.x < StartedX)
             GameProgress.Reach(Milestone.ClimbStarted, ClimbStart + Vector3.up * .05f, Yaw);

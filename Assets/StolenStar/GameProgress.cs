@@ -19,11 +19,13 @@ internal enum Milestone
     ClimbStarted = 11, // started up the Gauntlet, the climb out of the caves
     ClimbTopped = 12,  // made the last ledge of the Gauntlet
     FakeShard = 13,    // grabbed the "shard" by the cave mouth... and got coal and a note from G.
-    BlizzardHit = 14,  // stepped out onto Frostbite Path just as G.'s blizzard froze the snow beside it
-    PathCrossed = 15,  // made it to the far end of Frostbite Path
-    ThirdShard = 16,   // picked up the shard at the end of Frostbite Path
-    SmokeEntered = 17, // stepped into Smog Hollow, where G.'s smoke machines are
-    SmokeCleared = 18, // got past the machines at the far end of Smog Hollow
+    BatsEntered = 14,  // took G.'s torch from its bracket inside Batwing Burrow, the dark tunnel behind the side door
+    BatsCleared = 15,  // made it through Batwing Burrow before the torch went out
+    BlizzardHit = 16,  // stepped out onto Frostbite Path just as G.'s blizzard froze the snow beside it
+    PathCrossed = 17,  // made it to the far end of Frostbite Path
+    ThirdShard = 18,   // picked up the shard at the end of Frostbite Path
+    SmokeEntered = 19, // stepped into Smog Hollow, where G.'s smoke machines are
+    SmokeCleared = 20, // got past the machines at the far end of Smog Hollow
 }
 
 internal static class GameProgress
@@ -76,6 +78,8 @@ internal static class GameProgress
         Milestone.ClimbStarted => "The Gauntlet",
         Milestone.ClimbTopped => "Top of the Gauntlet",
         Milestone.FakeShard => "Mouth of the Gauntlet",
+        Milestone.BatsEntered => "Batwing Burrow",
+        Milestone.BatsCleared => "End of Batwing Burrow",
         Milestone.BlizzardHit => "Frostbite Path",
         Milestone.PathCrossed => "End of Frostbite Path",
         Milestone.ThirdShard => "Frostbite Path Shard",
@@ -87,6 +91,7 @@ internal static class GameProgress
     // Label for a manual save, from where the player stands.
     public static string PlaceAt(Vector3 p)
     {
+        if (BatBurrow.InTunnel(p)) return BatBurrow.Along(p, out _, out _) > BatBurrow.Length - 8f ? "End of Batwing Burrow" : "Batwing Burrow";
         if (p.x > -232.5f && p.x < -165f && p.z > 7f && p.y > .5f) return p.x > -177.5f ? "Past Smog Hollow" : "Smog Hollow";
         if (p.x < -228f && p.x > -282f && p.z > -3f && p.y > .5f) return p.x > -237f ? "End of Frostbite Path" : "Frostbite Path";
         if (p.x > -13f) return "Workshop";

@@ -346,6 +346,7 @@ internal sealed class FrostbitePath : MonoBehaviour
     // True if the feet are touching freezing snow.
     private static bool Touching(Vector3 feet)
     {
+        if (BatBurrow.InTunnel(feet, BatBurrow.Length - 1.8f)) return false;
         float s = TrailDistance(feet, out float off);
         if (s < BandFrom || s > BandTo || off > 12f || feet.y < TrailHeight(s) - 2.5f) return false;
         if (off > SafeHalfWidth) return true;
@@ -356,6 +357,7 @@ internal sealed class FrostbitePath : MonoBehaviour
 
     private static bool OnPath(Vector3 p)
     {
+        if (BatBurrow.InTunnel(p, BatBurrow.Length - 1.8f)) return false;
         float s = TrailDistance(p, out float off);
         return off < 14f && s < EndS + 8f && p.y > TrailHeight(s) - 1.2f; // (not back inside the cave)
     }
@@ -574,11 +576,11 @@ internal sealed class FrostbitePath : MonoBehaviour
             }
         }
 
-        if (Busy || !walker.enabled || AscentStage.Busy || !here) return;
+        if (Busy || !walker.enabled || AscentStage.Busy || BatBurrow.Busy || !here) return;
 
         if (!GameProgress.Has(Milestone.BlizzardHit))
         {
-            if (GameProgress.Has(Milestone.FakeShard) && TrailDistance(p, out float o) > 1.6f && o < 3f)
+            if (GameProgress.Has(Milestone.BatsCleared) && TrailDistance(p, out float o) > 1.6f && o < 3f)
                 StartCoroutine(Blizzard());
             return;
         }

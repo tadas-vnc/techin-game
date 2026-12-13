@@ -22,6 +22,21 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Bat eye glow
+    second: {fileID: 2100000, guid: ab3ad7470d15a0844be08270b1de6cf3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Bat fur
+    second: {fileID: 2100000, guid: a9e42ee080a46e04bb957ad6b2972f2e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Bat wing
+    second: {fileID: 2100000, guid: 5017aab613933d942970171b2d6086bf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Cave floor stone
     second: {fileID: 2100000, guid: 5ab9ca907de5995418f426e965c74706, type: 2}
   - first:
@@ -144,6 +159,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Smoke machine iron
     second: {fileID: 2100000, guid: caacd2026a9f9154eb3c0d04e86c9fd5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Torch rag
+    second: {fileID: 2100000, guid: c6d1a790955ff6e4c92de29413c713ea, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -80,6 +80,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private IcicleCaveStage cave;
     private MuddleMazeStage maze;
     private AscentStage ascent;
+    private BatBurrow burrow;
     private FrostbitePath frostbite;
     private SmogHollow smog;
     private ShardCounter shardCounter;
@@ -340,7 +341,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         SyncGameplayMusic();
         var sfx = audioChannels[2];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || FrostbitePath.Busy || SmogHollow.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -413,6 +414,10 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             ascent = AscentStage.Begin(walker, gameCamera, serif, tutorial);
         else
             ascent.Restore();
+        if (burrow == null)
+            burrow = BatBurrow.Begin(walker, gameCamera, serif, tutorial);
+        else
+            burrow.Restore();
         if (frostbite == null)
             frostbite = FrostbitePath.Begin(walker, gameCamera, serif);
         else

@@ -116,7 +116,9 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             if (GameProgress.Has(Milestone.ThirdShard)) return (count, "Follow the path into the gully", share);
             if (GameProgress.Has(Milestone.PathCrossed)) return (count, "Grab the star shard at the end of the path", share);
             if (GameProgress.Has(Milestone.BlizzardHit)) return (count, "Follow Frostbite Path - don't touch the freezing snow", share);
-            if (GameProgress.Has(Milestone.FakeShard)) return (count, "Take the passage on the right out into the snow", share);
+            if (GameProgress.Has(Milestone.BatsCleared)) return (count, "Head out into the snow", share);
+            if (GameProgress.Has(Milestone.BatsEntered)) return (count, "Get through Batwing Burrow before the torch burns out", share);
+            if (GameProgress.Has(Milestone.FakeShard)) return (count, "Grab the torch in the passage on the right", share);
             if (GameProgress.Has(Milestone.ClimbTopped)) return (count, "Grab the star shard by the cave mouth", share);
             if (GameProgress.Has(Milestone.ClimbStarted)) return (count, "Climb the Gauntlet up to daylight", share);
             if (GameProgress.Has(Milestone.MazeSolved)) return (count, "Follow the tunnel up out of the caves", share);

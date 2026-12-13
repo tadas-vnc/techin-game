@@ -9,7 +9,7 @@ internal sealed partial class WorkshopTitleMenu
 {
     private const int SlotCount = 3;
     private const int AutosaveCount = 3; // the last three autosaves, newest first
-    private const int SaveVersion = 3;
+    private const int SaveVersion = 4; // 4: Batwing Burrow's two milestones went in after FakeShard
     private WorkshopWalker walker;
     private RectTransform dialog;
     private bool pauseHome;
@@ -150,6 +150,7 @@ internal sealed partial class WorkshopTitleMenu
             var save = JsonUtility.FromJson<Checkpoint>(json);
             if (save == null || save.version < 1 || save.version > SaveVersion) return null;
             if (save.version < 3) save.milestone = (int)(save.gateOpen ? Milestone.GateOpen : Milestone.None);
+            if (save.version < 4 && save.milestone > (int)Milestone.FakeShard) save.milestone += 2; // already past the burrow
             return save;
         }
         catch (ArgumentException) { return null; }
