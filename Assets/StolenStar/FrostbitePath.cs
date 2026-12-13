@@ -389,7 +389,7 @@ internal sealed class FrostbitePath : MonoBehaviour
         Play(storming, 1f);
 
         // The wind picks up and the view turns down the path...
-        for (float t = 0; t < 1; t += Time.deltaTime / 1.6f)
+        for (float t = 0; t < 1; t += Time.deltaTime / 1.2f)
         {
             float k = Mathf.SmoothStep(0, 1, t);
             walker.Place(at, Quaternion.Euler(0, Mathf.LerpAngle(yaw0, yaw1, k), 0), Mathf.Lerp(pitch0, pitch1, k));
@@ -397,7 +397,7 @@ internal sealed class FrostbitePath : MonoBehaviour
             whiteout.color = new Color(.86f, .92f, 1f, .45f * k * k);
             yield return null;
         }
-        Caption("BLIZZARD!", "G. has sent a storm down the path...", 1f);
+        Caption("BLIZZARD!", "G. has sent a storm down the path...", .8f);
 
         // ...and the snow beside the trail freezes, from the cave outward.
         Play(freezing, 1f);
@@ -406,8 +406,8 @@ internal sealed class FrostbitePath : MonoBehaviour
         float span = pieces.Count > 0 ? pieces[pieces.Count - 1].s - pieces[0].s : 1;
         float s0 = pieces.Count > 0 ? pieces[0].s : 0;
         int nextCrack = 0;
-        const float Spread = 3.2f;
-        for (float t = 0; t < Spread + .5f; t += Time.deltaTime)
+        const float Spread = 1.8f;
+        for (float t = 0; t < Spread + .15f; t += Time.deltaTime)
         {
             float front = t / Spread;
             foreach (var p in pieces)
@@ -428,6 +428,14 @@ internal sealed class FrostbitePath : MonoBehaviour
         GameProgress.Reach(Milestone.BlizzardHit, PathStart, Yaw);
 
         Caption("FREEZING SNOW!", "Stay on the path and jump the frozen drifts - one touch and you'll freeze solid.", 3.2f);
+        // You're free to go as soon as the warning is up; the storm eases off around you while you walk.
+        walker.enabled = true;
+        Busy = false;
+        StartCoroutine(EaseStorm());
+    }
+
+    private IEnumerator EaseStorm()
+    {
         for (float t = 0; t < 1; t += Time.deltaTime / 1.2f)
         {
             stormGoal = storm = Mathf.Lerp(1, .35f, t);
@@ -435,8 +443,6 @@ internal sealed class FrostbitePath : MonoBehaviour
             yield return null;
         }
         whiteout.color = Color.clear;
-        walker.enabled = true;
-        Busy = false;
     }
 
     private Coroutine captionRun;

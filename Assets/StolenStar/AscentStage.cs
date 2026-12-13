@@ -126,6 +126,8 @@ internal sealed class AscentStage : MonoBehaviour
             else if (n.StartsWith("Ascent | Glow crystals")) AddCrystalLight(child);
             else if (n.StartsWith("Ascent | Powder drift")) PowderDrifts.Add(child, puff);
             else if (n == "Ascent | Coal") coal = child.GetComponent<Renderer>();
+            else if (n.StartsWith("Ascent | Hole shaft")) MakePitch(child);
+            if (n == "Ascent | Floor holes") NoOutline(child); // its outline shell showed brown down inside the holes
             // The outcrop over the mouth throws the shade; everything inside is lit by the crystals.
             if (child.TryGetComponent<Renderer>(out var r) && n != "Ascent | Mound" && n != "Ascent | Cliff")
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -144,6 +146,45 @@ internal sealed class AscentStage : MonoBehaviour
         BuildNote();
         wipe = ScreenWipe.Create(transform, font);
         Restore();
+    }
+
+    // The shafts under the holes: plain black, whatever light reaches them, so a hole reads as a drop into the dark.
+    private static Material pitchBlack;
+
+    private static void MakePitch(Transform shaft)
+    {
+        if (!shaft.TryGetComponent<Renderer>(out var r)) return;
+        if (pitchBlack == null)
+        {
+            // From the cave's own toon material (always in the build): black, no sun, no rim, no outline.
+            var template = GameObject.Find("Ascent | Floor holes")?.GetComponent<Renderer>()?.sharedMaterial;
+            pitchBlack = template != null ? new Material(template) : new Material(Shader.Find("Stolen Star/Toon"));
+            pitchBlack.name = "Hole pitch black";
+            pitchBlack.mainTexture = null;
+            if (pitchBlack.HasProperty("_BaseColor")) pitchBlack.SetColor("_BaseColor", Color.black);
+            if (pitchBlack.HasProperty("_EmissionColor")) pitchBlack.SetColor("_EmissionColor", Color.black);
+            if (pitchBlack.HasProperty("_MainLightScale")) pitchBlack.SetFloat("_MainLightScale", 0f);
+            if (pitchBlack.HasProperty("_Rim")) pitchBlack.SetFloat("_Rim", 0f);
+            if (pitchBlack.HasProperty("_Spec")) pitchBlack.SetFloat("_Spec", 0f);
+            pitchBlack.SetShaderPassEnabled("SRPDefaultUnlit", false);
+        }
+        var mats = r.sharedMaterials;
+        for (int i = 0; i < mats.Length; i++) mats[i] = pitchBlack;
+        r.sharedMaterials = mats;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    private static void NoOutline(Transform t)
+    {
+        if (!t.TryGetComponent<Renderer>(out var r)) return;
+        var mats = r.sharedMaterials;
+        for (int i = 0; i < mats.Length; i++)
+        {
+            if (mats[i] == null) continue;
+            mats[i] = new Material(mats[i]) { name = mats[i].name + " (no outline)" };
+            mats[i].SetShaderPassEnabled("SRPDefaultUnlit", false);
+        }
+        r.sharedMaterials = mats;
     }
 
     private void AddCrystalLight(Transform crystals)
