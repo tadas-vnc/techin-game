@@ -352,6 +352,20 @@ internal sealed class BatBurrow : MonoBehaviour
     private readonly Dictionary<Material, Material> unlit = new();
 
     // A copy of a toon material that the sun barely reaches (except at the far mouth), without outlines.
+    // The outside of the burrow's skin: sunlit as usual, but without the outline shell (that's what showed as a slab).
+    private readonly Dictionary<Material, Material> outside = new();
+
+    private Material Outside(Material burrowCopy)
+    {
+        if (burrowCopy == null || !burrowCopy.HasProperty("_MainLightScale")) return burrowCopy;
+        if (outside.TryGetValue(burrowCopy, out var copy)) return copy;
+        copy = new Material(burrowCopy) { name = burrowCopy.name + " outside" };
+        copy.SetFloat("_MainLightScale", 1f);
+        copy.SetShaderPassEnabled("SRPDefaultUnlit", false);
+        outside[burrowCopy] = copy;
+        return copy;
+    }
+
     private Material Unlit(Material m)
     {
         if (m == null || !m.HasProperty("_MainLightScale")) return m;
@@ -362,6 +376,59 @@ internal sealed class BatBurrow : MonoBehaviour
         copy.SetShaderPassEnabled("SRPDefaultUnlit", false);
         unlit[m] = copy;
         return copy;
+    }
+
+    // Adds a flipped copy of every triangle (normals turned round), so the mesh shows from both sides.
+    private void DoubleSided(Transform t)
+    {
+        if (!t.TryGetComponent<MeshFilter>(out var mf) || mf.sharedMesh == null || !mf.sharedMesh.isReadable) return;
+        if (!t.TryGetComponent<Renderer>(out var r)) return;
+        var front = r.sharedMaterials;
+        var both = new Material[front.Length * 2];
+        for (int i = 0; i < front.Length; i++) { both[i] = front[i]; both[front.Length + i] = Outside(front[i]); }
+        r.sharedMaterials = both;
+        var src = mf.sharedMesh;
+        var v = src.vertices;
+        var nrm = src.normals;
+        var uv = src.uv;
+        var col = src.colors;
+        var smooth = new List<Vector3>();
+        src.GetUVs(3, smooth);
+        int n = v.Length;
+        var v2 = new Vector3[n * 2];
+        var n2 = new Vector3[n * 2];
+        v.CopyTo(v2, 0); v.CopyTo(v2, n);
+        for (int i = 0; i < n; i++) { n2[i] = nrm.Length == n ? nrm[i] : Vector3.up; n2[n + i] = -n2[i]; }
+        var mesh = new Mesh { name = src.name + " (both sides)", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.vertices = v2;
+        mesh.normals = n2;
+        if (uv.Length == n) { var u2 = new Vector2[n * 2]; uv.CopyTo(u2, 0); uv.CopyTo(u2, n); mesh.uv = u2; }
+        if (col.Length == n) { var c2 = new Color[n * 2]; col.CopyTo(c2, 0); col.CopyTo(c2, n); mesh.colors = c2; }
+        if (smooth.Count == n)
+        {
+            var s2 = new List<Vector3>(smooth);
+            foreach (var s in smooth) s2.Add(-s);
+            mesh.SetUVs(3, s2);
+        }
+        // The back faces get submeshes of their own (after the front ones): they face the outdoors, so they're lit
+        // by the sun like any other rock out there.
+        int count = src.subMeshCount;
+        mesh.subMeshCount = count * 2;
+        for (int sm = 0; sm < count; sm++)
+        {
+            var tri = src.GetTriangles(sm);
+            var back = new int[tri.Length];
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                back[i] = tri[i] + n;
+                back[i + 1] = tri[i + 2] + n;
+                back[i + 2] = tri[i + 1] + n;
+            }
+            mesh.SetTriangles(tri, sm);
+            mesh.SetTriangles(back, count + sm);
+        }
+        mesh.RecalculateBounds();
+        mf.sharedMesh = mesh;
     }
 
     private void Build(Transform root)
@@ -390,6 +457,9 @@ internal sealed class BatBurrow : MonoBehaviour
                 for (int i = 0; i < mats.Length; i++) mats[i] = Unlit(mats[i]);
                 r.sharedMaterials = mats;
             }
+            // The rock is a single skin: where the hill and the exit hood were cut away for it (and at seams), its
+            // back shows - and back faces aren't drawn, so you saw straight through. Give it a back side.
+            if (n == "Dark | Tunnel") DoubleSided(child);
             if (n == "Dark | Tunnel" || n.StartsWith("Dark | Floor") || n.StartsWith("Dark | Pit floor"))
                 child.gameObject.AddComponent<MeshCollider>();
             else if (n == "Dark | Torch") torch = child;
@@ -415,6 +485,19 @@ internal sealed class BatBurrow : MonoBehaviour
             bracketSpot.SetParent(transform, false);
             bracketSpot.SetPositionAndRotation(torch.position, torch.rotation);
             BuildFlame();
+            // Its own flame lights the handle from right above, so most of it faced away and showed black:
+            // while it burns the torch glows warm by itself.
+            if (torch.TryGetComponent<Renderer>(out var tr))
+            {
+                var mats = tr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null || !mats[i].HasProperty("_EmissionColor")) continue;
+                    mats[i] = new Material(mats[i]) { name = mats[i].name + " (glowing)" };
+                    torchGlow.Add(mats[i]);
+                }
+                tr.sharedMaterials = mats;
+            }
             burn = torch.gameObject.AddComponent<AudioSource>();
             burn.playOnAwake = false;
             burn.loop = true;
@@ -625,7 +708,7 @@ internal sealed class BatBurrow : MonoBehaviour
     // G.'s note, nailed to the wall across from the torch.
     private void AddNoteText(Transform paper)
     {
-        var rect = GrinchHandwriting.NoteCanvas(paper, new Vector3(-282.59f, 2.19f, -10.38f), new Vector3(.43f, 0, .9f), .52f, .4f);
+        var rect = GrinchHandwriting.NoteCanvas(paper, new Vector3(-282.73f, 2.19f, -10.16f), new Vector3(-.6f, 0, .8f), .52f, .4f);
         var hand = GrinchHandwriting.Font(font);
         var rng = new System.Random(1229);
         GrinchHandwriting.Line(rect, hand, "Dark in here, isn't it? HA!", 2, 27, 0, rng);
@@ -705,8 +788,21 @@ internal sealed class BatBurrow : MonoBehaviour
         burnLeft = BurnTime;
     }
 
+    private readonly List<Material> torchGlow = new();
+
+    // How brightly the torch itself glows (0 = out).
+    private void SetGlow(float k)
+    {
+        foreach (var m in torchGlow)
+        {
+            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white;
+            m.SetColor("_EmissionColor", new Color(c.r * 1f, c.g * .85f, c.b * .7f) * (.45f * k));
+        }
+    }
+
     private void SetFlame(float k)
     {
+        SetGlow(k > 0 ? 1 : 0);
         if (torchLight != null) torchLight.enabled = k > 0;
         if (flame == null) return;
         if (k > 0 && !flame.isPlaying) flame.Play();
@@ -728,6 +824,7 @@ internal sealed class BatBurrow : MonoBehaviour
         float gutter = low > 0 ? Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 13f, 8.7f) * 1.6f - .55f) * low : 0;
         torchLight.intensity = GlowIntensity * (1 - .35f * low) * (.9f + .2f * n) * (1 - .7f * gutter);
         torchLight.range = Mathf.Lerp(6.5f, 3.8f, low) * (.95f + .1f * n);
+        SetGlow((1 - .45f * low) * (.9f + .2f * n) * (1 - .7f * gutter));
         var main = flame.main;
         main.startSize = FlameSize(Mathf.Lerp(1f, .45f, low) * (1 - .5f * gutter));
         if (burn != null) burn.volume = .55f * WorkshopTitleMenu.SfxVolume * (1 - .5f * gutter);
@@ -1019,7 +1116,8 @@ internal sealed class BatBurrow : MonoBehaviour
             _ => "BATTED DOWN!",
         };
         float startY = p.y, startPitch = walker.Pitch;
-        yield return wipe.Run(title, "The bats chase you back to the torch", why == Mishap.Fall ? Pit : Bats,
+        bool cleared = GameProgress.Has(Milestone.BatsCleared);
+        yield return wipe.Run(title, cleared ? "The bats chase you back out into the snow" : "The bats chase you back to the torch", why == Mishap.Fall ? Pit : Bats,
             t =>
             {
                 if (why == Mishap.Fall) walker.Place(new Vector3(p.x, startY - 7f * t * t, p.z), facing, Mathf.Lerp(startPitch, -55f, t));
@@ -1039,6 +1137,13 @@ internal sealed class BatBurrow : MonoBehaviour
     // By the bracket, looking down the tunnel with the torch just in view on the left.
     private Vector3 RestartSpot(out float yaw)
     {
+        if (GameProgress.Has(Milestone.BatsCleared))
+        {
+            // Through already: back at the far mouth, facing out into the daylight.
+            Vector3 ahead = Ahead(Length - 1f);
+            yaw = Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg;
+            return Point(Length - 1.2f) + Vector3.up * .05f;
+        }
         Vector3 at = Point(RestartS) + Vector3.up * .05f;
         Vector3 look = Ahead(RestartS) + (torchHome - at).normalized * .9f;
         yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
@@ -1108,7 +1213,19 @@ internal sealed class BatBurrow : MonoBehaviour
             if (cleared && s > Length - 1f) { Play(goOut, .7f); SetFlame(0); torch.gameObject.SetActive(false); holding = false; }
             else if (!cleared) ReturnTorch();
         }
-        if (cleared || !GameProgress.Has(Milestone.FakeShard)) return;
+        if (cleared)
+        {
+            // Wandering back into the dark without a light: the bats drive you out into the snow again.
+            if (InTunnel(p) && s > 5.2f && s < Length - 4.5f)
+            {
+                darkTimer += Time.deltaTime;
+                if (darkTimer > .8f) { StartCoroutine(SendBack(Mishap.Dark)); return; }
+            }
+            else darkTimer = 0;
+            if (InTunnel(p) && p.y < floor - 1.1f) StartCoroutine(SendBack(Mishap.Fall));
+            return;
+        }
+        if (!GameProgress.Has(Milestone.FakeShard)) return;
 
         if (!holding && s < 6f && here && CanTake())
         {
