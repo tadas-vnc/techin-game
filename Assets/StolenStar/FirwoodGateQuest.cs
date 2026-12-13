@@ -237,6 +237,7 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
         {
             PlaceDropped(1);
             padlock.gameObject.SetActive(true);
+            tutorial.Skip();
         }
         tutorial.RefreshObjective();
     }
@@ -492,6 +493,7 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
         gateOpen = true;
         Busy = false;
         walker.enabled = true;
+        tutorial.Skip(); // gate open before the tutorial's done: the objective moves on anyway
         tutorial.RefreshObjective();
         GameProgress.Reach(Milestone.GateOpen, walker.transform.position, walker.transform.eulerAngles.y);
     }

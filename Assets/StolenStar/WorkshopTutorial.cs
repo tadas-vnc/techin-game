@@ -142,6 +142,23 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         StartCoroutine(Pop(panel));
     }
 
+    // The player got ahead of the tutorial (e.g. mended the key and opened the gate without reading G.'s note):
+    // drop the remaining steps and go straight to the quest's objective. The note can still be read with E.
+    public void Skip()
+    {
+        if (Finished) return;
+        StopAllCoroutines(); // a pending Advance() would step past Done
+        advancing = false;
+        step = Step.Done;
+        objectiveReady = true;
+        shownObjective = null;
+        instruction.color = Cream;
+        foreach (Transform child in keyRow) Destroy(child.gameObject);
+        caps.Clear();
+        instruction.rectTransform.sizeDelta = new Vector2(672, 40);
+        RefreshObjective();
+    }
+
     private IEnumerator HandToObjective()
     {
         yield return new WaitForSeconds(3.5f);
