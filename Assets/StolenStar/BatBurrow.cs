@@ -477,8 +477,18 @@ internal sealed class BatBurrow : MonoBehaviour
         }
         // The exit hood and the hill were cut open where the burrow passes through them: give them an inside too,
         // or you see through the cut (and their brown outline shell) into the snow beyond.
-        foreach (var name in new[] { "Ascent | Exit hood", "Ascent | Mound" })
-            if (root.Find(name) is Transform cutOpen) DoubleSided(cutOpen);
+        // Their outline shells go too: through the seams between hood, hill, collar and tunnel they showed as brown strips.
+        foreach (var name in new[] { "Ascent | Exit hood", "Ascent | Mound", "Exit | Mouth collar" })
+            if (root.Find(name) is Transform cutOpen)
+            {
+                DoubleSided(cutOpen);
+                if (cutOpen.TryGetComponent<Renderer>(out var cr))
+                {
+                    var mats = cr.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = Outside(mats[i]);
+                    cr.sharedMaterials = mats;
+                }
+            }
         Physics.SyncTransforms();
         CutSnowfield();
         // The far mouth gets its daylight back: the sun reaches in over the last few metres (StolenStarToon SunReach).
