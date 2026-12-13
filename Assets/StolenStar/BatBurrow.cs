@@ -32,6 +32,9 @@ internal sealed class BatBurrow : MonoBehaviour
     private static readonly Color Bats = new(.07f, .05f, .09f, 1f);
     private static readonly Color Pit = new(.03f, .04f, .08f, 1f);
     private static readonly Color Flame = new(1f, .62f, .26f);
+    private static readonly Color Glow = new(1f, .86f, .7f);    // the light the torch throws: warm but pale, so the rock keeps its colour
+    private const float GlowIntensity = 1.9f;
+    private const float TunnelSunlight = .035f; // how much of the sun the burrow's own rock still gets (shader _MainLightScale)
     private static readonly Color Dark = new(.006f, .007f, .012f);
 
     // Centre line of the tunnel, one point per metre from the door (y = the floor).
@@ -346,6 +349,20 @@ internal sealed class BatBurrow : MonoBehaviour
 
     // ---------- setup ----------
 
+    private readonly Dictionary<Material, Material> unlit = new();
+
+    // A copy of a toon material that the sun barely reaches, with outlines that don't glow brown in the dark.
+    private Material Unlit(Material m)
+    {
+        if (m == null || !m.HasProperty("_MainLightScale")) return m;
+        if (unlit.TryGetValue(m, out var copy)) return copy;
+        copy = new Material(m) { name = m.name + " (burrow)" };
+        copy.SetFloat("_MainLightScale", TunnelSunlight);
+        if (copy.HasProperty("_OutlineColor")) copy.SetColor("_OutlineColor", new Color(.02f, .018f, .02f, 1f));
+        unlit[m] = copy;
+        return copy;
+    }
+
     private void Build(Transform root)
     {
         voice = gameObject.AddComponent<AudioSource>();
@@ -363,7 +380,15 @@ internal sealed class BatBurrow : MonoBehaviour
         {
             string n = child.name;
             if (!n.StartsWith("Dark |")) continue;
-            if (child.TryGetComponent<Renderer>(out var r)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (child.TryGetComponent<Renderer>(out var r))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // Deep rock stays dark wherever it's seen from (even from the bright Gauntlet): only the torch lights it.
+                // (the torch too: it never leaves the burrow alight)
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = Unlit(mats[i]);
+                r.sharedMaterials = mats;
+            }
             if (n == "Dark | Tunnel" || n.StartsWith("Dark | Floor") || n.StartsWith("Dark | Pit floor"))
                 child.gameObject.AddComponent<MeshCollider>();
             else if (n == "Dark | Torch") torch = child;
@@ -463,9 +488,9 @@ internal sealed class BatBurrow : MonoBehaviour
         torchLight.transform.SetParent(torch, false);
         torchLight.transform.localPosition = TorchTop + TorchAxis * .12f;
         torchLight.type = LightType.Point;
-        torchLight.color = Flame;
-        torchLight.range = 8.5f;
-        torchLight.intensity = 3.2f;
+        torchLight.color = Glow;
+        torchLight.range = 6.5f;
+        torchLight.intensity = GlowIntensity;
         torchLight.shadows = LightShadows.None;
 
         flame = new GameObject("Torch flame").AddComponent<ParticleSystem>();
@@ -696,8 +721,8 @@ internal sealed class BatBurrow : MonoBehaviour
         float low = 1 - Mathf.Clamp01(left / LowAt);
         float n = Mathf.PerlinNoise(Time.time * 7f, 3.1f);
         float gutter = low > 0 ? Mathf.Clamp01(Mathf.PerlinNoise(Time.time * 13f, 8.7f) * 1.6f - .55f) * low : 0;
-        torchLight.intensity = (3.2f - 1.2f * low) * (.85f + .3f * n) * (1 - .7f * gutter);
-        torchLight.range = Mathf.Lerp(8.5f, 4.6f, low) * (.95f + .1f * n);
+        torchLight.intensity = GlowIntensity * (1 - .35f * low) * (.9f + .2f * n) * (1 - .7f * gutter);
+        torchLight.range = Mathf.Lerp(6.5f, 3.8f, low) * (.95f + .1f * n);
         var main = flame.main;
         main.startSize = FlameSize(Mathf.Lerp(1f, .45f, low) * (1 - .5f * gutter));
         if (burn != null) burn.volume = .55f * WorkshopTitleMenu.SfxVolume * (1 - .5f * gutter);

@@ -17,6 +17,7 @@ Shader "Stolen Star/Toon"
         _RimColor ("Rim Color", Color) = (1, 1, 1, 1)
         _Spec ("Spec", Range(0, 1)) = 0
         [HDR] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
+        _MainLightScale ("Main Light Scale (0 = only point lights reach it)", Range(0, 1)) = 1
 
         [Header(Outline)]
         _OutlineColor ("Outline Color", Color) = (0.392, 0.298, 0.255, 1)
@@ -43,6 +44,7 @@ Shader "Stolen Star/Toon"
             half4 _RimColor;
             half _Spec;
             half4 _EmissionColor;
+            half _MainLightScale;
             half4 _OutlineColor;
             float _OutlineWidth;
             float _OutlineFadeStart;
@@ -137,6 +139,7 @@ Shader "Stolen Star/Toon"
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
+                mainLight.color *= _MainLightScale; // deep cave rock never sees the sun, wherever it's looked at from
                 half3 color = ShadeLight(mainLight, normalWS, viewWS, albedo, 1.0h);
 
                 // Rim on the lit side only (FG_Toon: facing 0.55..0.6 times the light band).
