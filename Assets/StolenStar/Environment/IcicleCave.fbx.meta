@@ -107,6 +107,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Hole dark
+    second: {fileID: 2100000, guid: e7dfe5248a110f8429382b3e7902826a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Maze sign board
     second: {fileID: 2100000, guid: 0087745e0717387428fdd505c8d0fc14, type: 2}
   - first:

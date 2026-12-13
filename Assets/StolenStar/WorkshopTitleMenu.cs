@@ -54,6 +54,14 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private const float GameplayMusicLevel = .45f;
     private const float GameplayMusicFadeIn = 4f;
     private const float GameplayMusicLoopEnd = 161.5f; // the track's own fade-out has finished here
+    // Underground (the caves, the maze, the Gauntlet, Batwing Burrow) the theme gives way to the cave music and the
+    // wind outside dies away. The cave track starts over each time you go in.
+    private AudioSource caveMusic;
+    private float caveMix;                 // 0 = outdoors, 1 = underground
+    private const float CaveMusicLevel = .5f;
+    private const float CaveCrossfade = 2.5f;
+    private const float CaveMusicLoopEnd = 146f; // "Under the Ice" fades out to silence by ~148 s
+    private float ambienceLevel;           // the Ambience slider (the wind plays at this times what's left outdoors)
     private Camera gameCamera;
     private WorkshopTitleCameraPose gameplayView;
     private Transform player;
@@ -179,6 +187,21 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         gameplayMusic.clip = Resources.Load<AudioClip>("Music/WhereTheStarWentOut");
         if (gameplayMusic.clip == null)
             Debug.LogWarning("Missing gameplay music: Music/WhereTheStarWentOut", this);
+
+        caveMusic = gameObject.AddComponent<AudioSource>();
+        caveMusic.playOnAwake = false;
+        caveMusic.loop = true;
+        caveMusic.spatialBlend = 0;
+        caveMusic.clip = Resources.Load<AudioClip>("Music/UnderTheIce");
+        if (caveMusic.clip == null)
+            Debug.LogWarning("Missing cave music: Music/UnderTheIce", this);
+        ambienceLevel = audioChannels[1].volume;
+    }
+
+    private bool Underground()
+    {
+        if (!playing || walker == null) return false;
+        return IcicleCaveStage.PlayerInCave || BatBurrow.InTunnel(walker.transform.position);
     }
 
     private void StartGameplayMusic()
@@ -192,11 +215,24 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 
     private void SyncGameplayMusic()
     {
+        // underground or out in the open: crossfade the music, and the wind fades out underground
+        caveMix = Mathf.MoveTowards(caveMix, Underground() ? 1 : 0, Time.unscaledDeltaTime / CaveCrossfade);
+        audioChannels[1].volume = ambienceLevel * (1 - caveMix);
         if (gameplayMusic == null || !gameplayMusic.isPlaying) return;
         gameplayMusicFade = Mathf.MoveTowards(gameplayMusicFade, 1, Time.unscaledDeltaTime / GameplayMusicFadeIn);
         var channel = audioChannels[0];
+        if (caveMusic.clip != null)
+        {
+            if (caveMix > 0 && !caveMusic.isPlaying) { caveMusic.time = 0; caveMusic.Play(); }
+            else if (caveMix <= 0 && caveMusic.isPlaying) caveMusic.Stop();
+            caveMusic.mute = channel.mute;
+            caveMusic.volume = channel.volume * CaveMusicLevel * caveMix;
+            // loop before the track's own fade-out has gone to silence
+            if (caveMusic.isPlaying && caveMusic.time >= Mathf.Min(CaveMusicLoopEnd, caveMusic.clip.length - .05f)) caveMusic.time = 0;
+        }
+        else caveMix = 0; // (no cave track: the theme carries on)
         gameplayMusic.mute = channel.mute;
-        gameplayMusic.volume = channel.volume * GameplayMusicLevel * gameplayMusicFade;
+        gameplayMusic.volume = channel.volume * GameplayMusicLevel * gameplayMusicFade * (1 - caveMix);
         // Loop before the silent tail so the theme comes straight back in.
         float loopEnd = Mathf.Min(GameplayMusicLoopEnd, gameplayMusic.clip.length - .05f);
         if (gameplayMusic.time >= loopEnd) gameplayMusic.time = 0;
@@ -293,6 +329,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         slider.onValueChanged.AddListener(value =>
         {
             source.volume = value;
+            if (index == 1) ambienceLevel = value; // (the wind's own level; underground it's faded from this)
             percentage.text = Percent(value);
             PlayerPrefs.SetFloat(AudioKey + channelKeys[index] + ".Volume", value);
         });

@@ -13,6 +13,8 @@ using UnityEngine.UI;
 // and the bats roosting on the ceiling scatter as your light comes by. If the torch goes out, a bat
 // stream catches you or you fall into a pit, the bats see you back to the bracket, where the torch
 // is waiting, lit again.
+// In the far mouth Old Flake, G.'s snowman (SnowmanGuard), won't let you out until you answer his Christmas riddle:
+// a wrong answer sends you back to the torch as well.
 // Geometry is the "Dark | ..." part of ArtSource/IcicleCave.blend (text blocks dark_defs, dark_build,
 // dark_props; Blender x = -Unity x, y = -Unity z).
 internal sealed class BatBurrow : MonoBehaviour
@@ -327,6 +329,12 @@ internal sealed class BatBurrow : MonoBehaviour
     private bool sputtered;
     private float darkTimer;   // seconds spent in the dark without a light
 
+    // Old Flake, the snowman in the far mouth: answer his riddle to get out.
+    private const float SnowmanS = 57.1f;       // where he stands
+    private const float SnowmanReach = 2.5f;    // he stops you this far short of him
+    private SnowmanGuard snowman;
+    private bool talking;
+
     // the darkness: the toon shader has no ambient term, so the sun (and the fog) are what get dimmed
     private Light sun;
     private float sunBase, fogStartBase, fogEndBase;
@@ -478,7 +486,7 @@ internal sealed class BatBurrow : MonoBehaviour
         // The exit hood and the hill were cut open where the burrow passes through them: give them an inside too,
         // or you see through the cut (and their brown outline shell) into the snow beyond.
         // Their outline shells go too: through the seams between hood, hill, collar and tunnel they showed as brown strips.
-        foreach (var name in new[] { "Ascent | Exit hood", "Ascent | Mound", "Exit | Mouth collar" })
+        foreach (var name in new[] { "Ascent | Exit hood", "Ascent | Mound", "Exit | Mouth collar", "Exit | Ridge" })
             if (root.Find(name) is Transform cutOpen)
             {
                 DoubleSided(cutOpen);
@@ -489,6 +497,8 @@ internal sealed class BatBurrow : MonoBehaviour
                     cr.sharedMaterials = mats;
                 }
             }
+        // The ridge over the last climb is solid (you can walk up onto it from the path), and it covers the snow under it.
+        if (root.Find("Exit | Ridge") is Transform ridge && !ridge.TryGetComponent<Collider>(out _)) ridge.gameObject.AddComponent<MeshCollider>();
         Physics.SyncTransforms();
         CutSnowfield();
         // The far mouth gets its daylight back: the sun reaches in over the last few metres (StolenStarToon SunReach).
@@ -552,6 +562,7 @@ internal sealed class BatBurrow : MonoBehaviour
         else streams = new Stream[0];
 
         BuildHud();
+        snowman = SnowmanGuard.Create(transform, Point(SnowmanS) + Vector3.up * .02f, -Ahead(SnowmanS), font);
         wipe = ScreenWipe.Create(transform, font);
         Restore();
     }
@@ -1155,6 +1166,56 @@ internal sealed class BatBurrow : MonoBehaviour
         Busy = false;
     }
 
+    // Old Flake stops you in the mouth with a riddle: right, he hops off out of the way; wrong, he bowls you back to the torch.
+    private IEnumerator MeetSnowman()
+    {
+        Busy = true;
+        talking = true;
+        walker.enabled = false;
+        walker.SpeedMultiplier = 1;
+        // turn to face him
+        Vector3 p = walker.transform.position;
+        Quaternion fromRot = walker.transform.rotation;
+        float fromPitch = walker.Pitch;
+        Vector3 to = snowman.Face - (p + Vector3.up * 1.24f);
+        Vector3 flat = new(to.x, 0, to.z);
+        Quaternion toRot = Quaternion.LookRotation(flat.sqrMagnitude > 1e-4f ? flat : walker.transform.forward, Vector3.up);
+        float toPitch = -Mathf.Atan2(to.y, flat.magnitude) * Mathf.Rad2Deg + 4f;
+        for (float t = 0; t < 1; t += Time.deltaTime / .5f)
+        {
+            float k = Mathf.SmoothStep(0, 1, t);
+            walker.Place(p, Quaternion.Slerp(fromRot, toRot, k), Mathf.Lerp(fromPitch, toPitch, k));
+            yield return null;
+        }
+
+        bool right = false;
+        yield return snowman.Converse(r => right = r);
+        if (right)
+        {
+            yield return snowman.Leave(Ahead(Length - .3f), new Vector3(-.2f, 0, 1f)); // (north, along the foot of the mountain: Frostbite Path bends off east)
+            talking = false;
+            GameProgress.Reach(Milestone.BatsCleared, Point(Length - 1.2f) + Vector3.up * .05f, Mathf.Atan2(Ahead(Length - 1f).x, Ahead(Length - 1f).z) * Mathf.Rad2Deg);
+            Caption("THROUGH THE BURROW!", "Daylight ahead...", 1.8f);
+        }
+        else
+        {
+            yield return snowman.Throw(eyes.transform);
+            float startY = p.y, startPitch = walker.Pitch;
+            yield return wipe.Run("WRONG ANSWER!", "Old Flake bowls you back to the torch", default,
+                t => walker.Place(new Vector3(p.x, Mathf.Lerp(startY, startY - .6f, t * t), p.z), walker.transform.rotation, Mathf.Lerp(startPitch, 25f, t)),
+                () =>
+                {
+                    ResetStage();
+                    Vector3 at = RestartSpot(out float yaw);
+                    walker.Place(at, Quaternion.Euler(0, yaw, 0), 6f);
+                },
+                coverTime: .22f, hold: .6f, revealTime: .24f);
+        }
+        talking = false;
+        walker.enabled = true;
+        Busy = false;
+    }
+
     // By the bracket, looking down the tunnel with the torch just in view on the left.
     private Vector3 RestartSpot(out float yaw)
     {
@@ -1187,6 +1248,8 @@ internal sealed class BatBurrow : MonoBehaviour
         HangAll();
         ResetStreams();
         gauge.alpha = 0;
+        talking = false;
+        if (snowman != null) snowman.ResetGuard(GameProgress.Has(Milestone.BatsCleared));
     }
 
     public void Restore()
@@ -1219,7 +1282,8 @@ internal sealed class BatBurrow : MonoBehaviour
         if (!cleared) UpdateStreams(p, s, here);
         else foreach (var st in streams) { foreach (var b in st.bats) if (b.mode != Mode.Hidden) Hide(b); if (st.loop != null) st.loop.volume = 0; }
 
-        gauge.alpha = Mathf.MoveTowards(gauge.alpha, holding && !cleared ? 1 : 0, Time.deltaTime * 4f);
+        if (snowman != null) snowman.Watch(p, Time.deltaTime);
+        gauge.alpha = Mathf.MoveTowards(gauge.alpha, holding && !cleared && !talking ? 1 : 0, Time.deltaTime * 4f);
         if (holding)
         {
             float k = Mathf.Clamp01(burnLeft / BurnTime);
@@ -1279,6 +1343,11 @@ internal sealed class BatBurrow : MonoBehaviour
         if (StreamHits(s, p))
         {
             StartCoroutine(SendBack(Mishap.Stream));
+            return;
+        }
+        if (snowman != null && !snowman.Gone)
+        {
+            if (s > SnowmanS - SnowmanReach) StartCoroutine(MeetSnowman());
             return;
         }
         if (s > Length - ClearedFromEnd && holding)

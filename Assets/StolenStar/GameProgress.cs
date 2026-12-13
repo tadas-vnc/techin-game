@@ -46,8 +46,52 @@ internal static class GameProgress
     // True while Changed is being raised for a loaded save (nothing was just achieved).
     public static bool Restoring { get; private set; }
 
+    // ---------- stage select ----------
+    // The furthest milestone ever reached on this machine, in any save: New Game can start at any stage up to it.
+
+    private const string FurthestKey = "StolenStar.FurthestMilestone";
+
+    public static Milestone Furthest => (Milestone)PlayerPrefs.GetInt(FurthestKey, 0);
+
+    public static void NoteFurthest(Milestone m)
+    {
+        if (m <= Furthest) return;
+        PlayerPrefs.SetInt(FurthestKey, (int)m);
+        PlayerPrefs.Save();
+    }
+
+    // Where each stage starts: unlocked once its milestone has been reached, and a game started there begins
+    // with that milestone (as if loaded from its autosave). The first one is a plain new game.
+    internal readonly struct Stage
+    {
+        public readonly string name;
+        public readonly Milestone milestone;
+        public readonly Vector3 position;   // (snapped down onto the ground when used)
+        public readonly float yaw;
+        public readonly string blurb;       // one line for the stage list
+        public Stage(string name, Milestone milestone, Vector3 position, float yaw, string blurb)
+        {
+            this.name = name; this.milestone = milestone; this.position = position; this.yaw = yaw; this.blurb = blurb;
+        }
+    }
+
+    public static readonly Stage[] Stages =
+    {
+        new("Santa's Workshop", Milestone.None, Vector3.zero, 0, "The very beginning: G.'s letter and the tutorial."),
+        new("Firwood Trail", Milestone.GateOpen, new Vector3(-15.5f, .05f, .5f), -105f, "Through the open gate and into the firs."),
+        new("Fallen Logs", Milestone.FallenLogs, new Vector3(-30f, .05f, -6f), -90f, "Hop the fallen logs along the trail."),
+        new("Frozen Lake", Milestone.FirstShard, new Vector3(-89.9f, .05f, -6f), -90f, "Cross the ice before it cracks under you."),
+        new("Icicle Cave", Milestone.CaveEntered, new Vector3(-138.2f, .05f, -6f), -90f, "Leap the chasm under the falling icicles."),
+        new("Muddle Maze", Milestone.MazeEntered, new Vector3(-206.6f, -4.95f, -6f), -90f, "G.'s signs turn everything back to front."),
+        new("The Gauntlet", Milestone.ClimbStarted, new Vector3(-239.3f, -4.95f, -15f), -90f, "The long climb up out of the caves."),
+        new("Batwing Burrow", Milestone.FakeShard, new Vector3(-286.3f, 1f, -15f), -90f, "One torch, a dark tunnel and a lot of bats."),
+        new("Frostbite Path", Milestone.BatsCleared, new Vector3(-280.28f, 3.28f, -2.69f), 3f, "G.'s blizzard freezes the snow beside the path."),
+        new("Smog Hollow", Milestone.SmokeEntered, new Vector3(-231.3f, 1.04f, 11.7f), 90f, "Find a way past G.'s smoke machines."),
+    };
+
     public static void Restore(Milestone m)
     {
+        NoteFurthest(m);
         Reached = m;
         Restoring = true;
         try { Changed?.Invoke(); }
@@ -58,6 +102,7 @@ internal static class GameProgress
     {
         if (m <= Reached) return;
         Reached = m;
+        NoteFurthest(m);
         Changed?.Invoke();
         Autosave?.Invoke(m, position, yaw);
     }

@@ -39,6 +39,8 @@ internal sealed class IcicleCaveStage : MonoBehaviour
     private IcicleField icicles;
     private Material puff;
     private bool inCave;
+    // True while the player is anywhere in the caves (Icicle Cave, the maze, the Gauntlet): the cave music plays.
+    public static bool PlayerInCave { get; private set; }
     private StarShard shard;
     private Renderer icefall;
     private Collider icefallSolid;
@@ -260,7 +262,7 @@ internal sealed class IcicleCaveStage : MonoBehaviour
             && !(p.z > -1.6f && p.y > 0); // (Frostbite Path and Smog Hollow run past outside, in the snow)
         if (nowInCave != inCave)
         {
-            inCave = nowInCave;
+            inCave = PlayerInCave = nowInCave;
             walker.StepOverride = inCave ? caveSteps : null;
             walker.StepOverrideVolume = .8f;
             walker.JumpOverride = inCave ? caveJumps : null;
@@ -294,6 +296,7 @@ internal sealed class IcicleCaveStage : MonoBehaviour
     private void OnDestroy()
     {
         Busy = false;
+        PlayerInCave = false;
         if (walker != null) walker.StepOverride = walker.JumpOverride = walker.LandOverride = null;
     }
 }

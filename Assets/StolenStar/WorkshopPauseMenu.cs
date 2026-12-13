@@ -25,7 +25,7 @@ internal sealed partial class WorkshopTitleMenu
         for (int slot = 1; slot <= SlotCount; slot++)
         {
             if (ReadSlot(slot) != null) continue;
-            CreateGameIn(slot);
+            ChooseStage(slot);
             return;
         }
 
@@ -37,18 +37,187 @@ internal sealed partial class WorkshopTitleMenu
             {
                 OpenDialog($"Replace slot {slot}?");
                 Select(Choice("Cancel", 0, StartNewGame));
-                Choice("Replace and Start", 1, () => CreateGameIn(slot));
+                Choice("Replace and Choose Stage", 1, () => ChooseStage(slot));
             }, 23);
             if (i == 1) Select(choice);
         }
         Choice("Back", 4, BackToMenu);
     }
 
-    private void CreateGameIn(int slot)
+    // The furthest anyone has got here: the stored record, or any save that's further along (saves from before the record).
+    private static Milestone FurthestReached()
+    {
+        var best = GameProgress.Furthest;
+        for (int i = 1; i <= SlotCount; i++) if (ReadSlot(i) is Checkpoint s && (Milestone)s.milestone > best) best = (Milestone)s.milestone;
+        for (int i = 1; i <= AutosaveCount; i++) if (ReadAuto(i) is Checkpoint s && (Milestone)s.milestone > best) best = (Milestone)s.milestone;
+        GameProgress.NoteFurthest(best);
+        return best;
+    }
+
+    // Where to start the new game: the workshop, or any stage already reached before.
+    // A scrolling list of stage cards (mouse wheel, drag, the scrollbar, or arrow keys: the list follows the selection).
+    private void ChooseStage(int slot)
+    {
+        var furthest = FurthestReached();
+        var stages = GameProgress.Stages;
+        int unlocked = 0, latest = 0;
+        for (int i = 0; i < stages.Length; i++) if (stages[i].milestone <= furthest) { unlocked++; latest = i; }
+
+        OpenDialog("Where to start?");
+        // A taller dialog than the rest: the heading and its rule move up, so the list and Back sit centred in the
+        // panel's visible backing (which ends 30 px short of the panel's bottom edge).
+        if (dialog.Find("Heading") is RectTransform heading) heading.anchoredPosition = new Vector2(heading.anchoredPosition.x, 14);
+        if (dialog.Find("Gold Rule") is RectTransform rule) rule.anchoredPosition = new Vector2(rule.anchoredPosition.x, -86);
+        var count = Label(dialog, "Unlocked", $"{unlocked} OF {stages.Length} STAGES UNLOCKED", 2, 94, 530, 26, 16, Gold);
+        count.alignment = TextAnchor.MiddleLeft;
+
+        const float Top = 126, ViewHeight = 440, ListWidth = 512, CardHeight = 80, Gap = 10;
+        // the window onto the list
+        var viewport = At(dialog, "Stage List", 0, Top, ListWidth, ViewHeight);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var hitArea = viewport.gameObject.AddComponent<Image>();
+        hitArea.color = Color.clear; // (so the wheel and dragging work between the cards too)
+        var content = NewRect(viewport, "Cards");
+        content.anchorMin = new Vector2(0, 1);
+        content.anchorMax = new Vector2(1, 1);
+        content.pivot = new Vector2(.5f, 1);
+        content.sizeDelta = new Vector2(0, stages.Length * (CardHeight + Gap) - Gap);
+        content.anchoredPosition = Vector2.zero;
+
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.content = content;
+        scroll.viewport = viewport;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 40;
+        scroll.inertia = true;
+        scroll.decelerationRate = .08f;
+
+        // scrollbar down the right-hand side
+        var barRect = At(dialog, "Scrollbar", ListWidth + 8, Top, 10, ViewHeight);
+        var track = barRect.gameObject.AddComponent<Image>();
+        StyleImage(track, new Color(.16f, .22f, .28f, .9f));
+        var slide = Fill(barRect, "Sliding Area");
+        var handle = Fill(slide, "Handle").gameObject.AddComponent<Image>();
+        StyleImage(handle, Gold);
+        var bar = barRect.gameObject.AddComponent<Scrollbar>();
+        bar.handleRect = handle.rectTransform;
+        bar.targetGraphic = handle;
+        bar.direction = Scrollbar.Direction.BottomToTop;
+        bar.navigation = new Navigation { mode = Navigation.Mode.None };
+        bar.colors = new ColorBlock
+        {
+            normalColor = Color.white, highlightedColor = new Color(1f, .93f, .8f), pressedColor = new Color(.85f, .75f, .6f),
+            selectedColor = Color.white, disabledColor = new Color(1, 1, 1, .3f), colorMultiplier = 1, fadeDuration = .1f,
+        };
+        scroll.verticalScrollbar = bar;
+        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+        Button pick = null;
+        for (int i = 0; i < stages.Length; i++)
+        {
+            var card = StageCard(content, stages[i], i, i * (CardHeight + Gap), CardHeight, stages[i].milestone <= furthest, i == latest,
+                slot, scroll);
+            if (i == latest) pick = card;
+        }
+
+        var back = MenuButton(dialog, "Back", 0, Top + ViewHeight + 16, 530, 52, false, StartNewGame);
+        // the furthest stage reached is the likely pick: start with it in view
+        float maxScroll = Mathf.Max(0, content.sizeDelta.y - ViewHeight);
+        content.anchoredPosition = new Vector2(0, Mathf.Clamp(latest * (CardHeight + Gap) - (ViewHeight - CardHeight) * .5f, 0, maxScroll));
+        Select(pick != null ? pick : back);
+    }
+
+    private Button StageCard(RectTransform content, GameProgress.Stage stage, int index, float y, float height, bool open, bool latest,
+        int slot, ScrollRect scroll)
+    {
+        var rect = NewRect(content, open ? stage.name : "Locked stage");
+        rect.anchorMin = new Vector2(0, 1);
+        rect.anchorMax = new Vector2(1, 1);
+        rect.pivot = new Vector2(.5f, 1);
+        rect.anchoredPosition = new Vector2(0, -y);
+        rect.sizeDelta = new Vector2(0, height);
+        var image = rect.gameObject.AddComponent<Image>();
+        StyleImage(image, Color.white);
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.colors = new ColorBlock
+        {
+            normalColor = Navy,
+            highlightedColor = new Color(.20f, .31f, .40f),
+            selectedColor = new Color(.18f, .28f, .37f),
+            pressedColor = new Color(.11f, .18f, .25f),
+            disabledColor = new Color(.06f, .09f, .13f, .8f),
+            colorMultiplier = 1f,
+            fadeDuration = .13f
+        };
+        button.interactable = open;
+        button.onClick.AddListener(() => { if (!switching) { Click(); CreateGameIn(slot, index); } });
+        var follow = rect.gameObject.AddComponent<KeepInView>();
+        follow.scroll = scroll;
+
+        // the stage number in a round badge
+        var badge = At(rect, "Badge", 14, (height - 50) / 2, 50, 50).gameObject.AddComponent<Image>();
+        StyleImage(badge, open ? Gold : new Color(.2f, .26f, .32f));
+        badge.raycastTarget = false;
+        var number = Label((RectTransform)badge.transform, "Number", open ? (index + 1).ToString() : "?", 0, 0, 50, 50, 24,
+            open ? new Color(.10f, .14f, .17f) : Muted, serif);
+        number.alignment = TextAnchor.MiddleCenter;
+
+        var title = Label(rect, "Name", open ? stage.name : "Locked", 80, 12, 330, 32, 26, open ? Cream : Muted, serif);
+        var line = Label(rect, "Blurb", open ? stage.blurb : "Reach this stage in a game to unlock it.", 81, 46, 410, 24, 16,
+            open ? Muted : new Color(Muted.r, Muted.g, Muted.b, .6f));
+        line.horizontalOverflow = HorizontalWrapMode.Wrap;
+        if (latest && index > 0)
+        {
+            var tag = Label(rect, "Latest", "FURTHEST", 0, 14, 98, 22, 13, Gold);
+            tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(1, 1);
+            tag.rectTransform.anchoredPosition = new Vector2(-16, -14);
+            tag.alignment = TextAnchor.MiddleRight;
+        }
+        return button;
+    }
+
+    // Scrolls its list so it's in view when it's selected (moving through the cards with the keys or a pad).
+    private sealed class KeepInView : MonoBehaviour, ISelectHandler
+    {
+        public ScrollRect scroll;
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            if (scroll == null || eventData is PointerEventData) return;
+            var content = scroll.content;
+            var card = (RectTransform)transform;
+            float viewHeight = scroll.viewport.rect.height;
+            float top = -card.anchoredPosition.y, bottom = top + card.rect.height;
+            float at = content.anchoredPosition.y;
+            if (top < at + 6) at = top - 6;
+            else if (bottom > at + viewHeight - 6) at = bottom - viewHeight + 6;
+            float max = Mathf.Max(0, content.rect.height - viewHeight);
+            scroll.StopMovement();
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(at, 0, max));
+        }
+    }
+
+    private void CreateGameIn(int slot, int stageIndex = 0)
     {
         activeSlot = slot;
-        Store(SlotKey(slot), spawnPosition, spawnRotation, 0, 0, false, Milestone.None, "Workshop");
-        StartCoroutine(EnterWorkshop(null));
+        if (stageIndex <= 0)
+        {
+            Store(SlotKey(slot), spawnPosition, spawnRotation, 0, 0, false, Milestone.None, "Workshop");
+            StartCoroutine(EnterWorkshop(null));
+            return;
+        }
+        var stage = GameProgress.Stages[stageIndex];
+        Vector3 at = stage.position;
+        // onto the ground there (ignoring the player's own body, if there is one yet)
+        float ground = float.NegativeInfinity;
+        foreach (var hit in Physics.RaycastAll(at + Vector3.up * 1.5f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore))
+            if (!(hit.collider is CharacterController) && hit.point.y > ground) ground = hit.point.y;
+        if (ground > float.NegativeInfinity) at.y = ground + .05f;
+        var rotation = Quaternion.Euler(0, stage.yaw, 0);
+        Store(SlotKey(slot), at, rotation, 4f, 0, true, stage.milestone, GameProgress.PlaceOf(stage.milestone));
+        StartCoroutine(EnterWorkshop(ReadSlot(slot)));
     }
 
     private static void Select(Button button)
