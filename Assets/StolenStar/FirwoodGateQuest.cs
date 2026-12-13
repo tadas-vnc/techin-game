@@ -111,7 +111,9 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             int shards = GameProgress.Shards;
             string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
             float share = shards / (float)GameProgress.ShardTotal;
-            if (GameProgress.Has(Milestone.SmokeCleared)) return (count, "Keep following the path onward", share);
+            if (GameProgress.Has(Milestone.FourthShard)) return (count, "Keep following the path onward", share);
+            if (GameProgress.Has(Milestone.ForestEntered)) return (count, "Find the way through Needlewood without waking the trees", share);
+            if (GameProgress.Has(Milestone.SmokeCleared)) return (count, "Head on into the spruce wood", share);
             if (GameProgress.Has(Milestone.SmokeEntered)) return (count, "Climb the crates before the green smoke hits", share);
             if (GameProgress.Has(Milestone.ThirdShard)) return (count, "Follow the path into the gully", share);
             if (GameProgress.Has(Milestone.PathCrossed)) return (count, "Grab the star shard at the end of the path", share);

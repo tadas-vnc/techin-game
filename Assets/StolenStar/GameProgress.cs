@@ -26,6 +26,8 @@ internal enum Milestone
     ThirdShard = 18,   // picked up the shard at the end of Frostbite Path
     SmokeEntered = 19, // stepped into Smog Hollow, where G.'s smoke machines are
     SmokeCleared = 20, // got past the machines at the far end of Smog Hollow
+    ForestEntered = 21, // walked into Needlewood, the cursed spruce wood, and G. showed up with his coal
+    FourthShard = 22,   // picked up the shard at the far end of Needlewood (G. fled over the mountain)
 }
 
 internal static class GameProgress
@@ -41,7 +43,7 @@ internal static class GameProgress
 
     public static bool Has(Milestone m) => Reached >= m;
 
-    public static int Shards => Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
+    public static int Shards => Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
 
     // True while Changed is being raised for a loaded save (nothing was just achieved).
     public static bool Restoring { get; private set; }
@@ -87,6 +89,7 @@ internal static class GameProgress
         new("Batwing Burrow", Milestone.FakeShard, new Vector3(-286.3f, 1f, -15f), -90f, "One torch, a dark tunnel and a lot of bats."),
         new("Frostbite Path", Milestone.BatsCleared, new Vector3(-280.28f, 3.28f, -2.69f), 3f, "G.'s blizzard freezes the snow beside the path."),
         new("Smog Hollow", Milestone.SmokeEntered, new Vector3(-231.3f, 1.04f, 11.7f), 90f, "Find a way past G.'s smoke machines."),
+        new("Needlewood", Milestone.ForestEntered, new Vector3(-168.6f, 4.3f, 12.9f), 90f, "Cursed spruces, ice needles and a sack of G.'s coal."),
     };
 
     public static void Restore(Milestone m)
@@ -130,6 +133,8 @@ internal static class GameProgress
         Milestone.ThirdShard => "Frostbite Path Shard",
         Milestone.SmokeEntered => "Smog Hollow",
         Milestone.SmokeCleared => "Past Smog Hollow",
+        Milestone.ForestEntered => "Needlewood",
+        Milestone.FourthShard => "Needlewood Shard",
         _ => "Workshop",
     };
 
@@ -137,6 +142,7 @@ internal static class GameProgress
     public static string PlaceAt(Vector3 p)
     {
         if (BatBurrow.InTunnel(p)) return BatBurrow.Along(p, out _, out _) > BatBurrow.Length - 8f ? "End of Batwing Burrow" : "Batwing Burrow";
+        if (p.x > -172f && p.x < -118f && p.z > 5.5f && p.z < 27f && p.y > 1f) return p.x > -127f ? "End of Needlewood" : "Needlewood";
         if (p.x > -232.5f && p.x < -165f && p.z > 7f && p.y > .5f) return p.x > -177.5f ? "Past Smog Hollow" : "Smog Hollow";
         if (p.x < -228f && p.x > -282f && p.z > -3f && p.y > .5f) return p.x > -237f ? "End of Frostbite Path" : "Frostbite Path";
         if (p.x > -13f) return "Workshop";
