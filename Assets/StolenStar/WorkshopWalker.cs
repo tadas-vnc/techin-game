@@ -109,6 +109,15 @@ internal sealed class WorkshopWalker : MonoBehaviour
         Aim();
     }
 
+    // Moved along by whatever you're standing on (a drifting ice floe). Pressed down onto it too, so you
+    // stay grounded and can still jump off it.
+    public void Carry(Vector3 delta)
+    {
+        if (!enabled || body == null || !body.enabled) return;
+        body.Move(delta + Vector3.down * .02f);
+        Aim();
+    }
+
     private void Aim() => eyes.transform.SetPositionAndRotation(transform.position + Vector3.up * 1.24f,
         transform.rotation * Quaternion.Euler(Pitch, 0, Roll));
 

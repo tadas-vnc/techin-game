@@ -26,6 +26,8 @@ internal sealed class NeedlewoodStage : MonoBehaviour
     // the floor of the wood, between the feet of the banks
     private const float FloorX0 = XMin + BankHalfWidth, FloorX1 = XMax - BankHalfWidth, FloorZ0 = ZMin + BankHalfWidth, FloorZ1 = ZMax - BankHalfWidth;
     private const float MouthZ0 = 8.6f, MouthZ1 = 17.6f; // where the gully opens into the wood (no bank there)
+    private const float GullyX = -178.5f, GullyCrestZ0 = 7.5f, GullyCrestZ1 = 18.1f; // the gully's banks' crests, near its mouth
+    private const float GateZ0 = 8.2f, GateZ1 = 13.4f;  // the ice gate in the east bank, out to Shatterwater
     private const float Yaw = 90f;
     private static readonly Vector2 StartXZ = new(-168.6f, 12.9f);
     private const float IntroX = -169.8f;        // walking out of the gully mouth starts G.'s entrance
@@ -122,7 +124,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
     private GrinchCharacter grinch;
     private StarShard shard;
     private AudioSource voice;
-    private AudioClip windClip, freezeClip, burstClip, needleHitClip, throwClip, impactClip, landClip, laughClip, ringClip, shardClip;
+    private AudioClip windClip, freezeClip, burstClip, needleHitClip, throwClip, impactClip, landClip, laughClip, ringClip, shardClip, crackClip, shatterClip;
     private float needleHitClock; // (one tinkle at a time, when needles hit trunks)
     private Material puff;
     private MeshCollider snowCollider, bankCollider;
@@ -140,9 +142,19 @@ internal sealed class NeedlewoodStage : MonoBehaviour
     private readonly List<Lump> lumps = new();
     private readonly List<Cloud> clouds = new();
 
+    // The ice gate in the east bank: crystal columns that burst apart once the fourth shard is taken.
+    private sealed class Crystal
+    {
+        public Transform t;
+        public Vector3 home, scale, vel, spin;
+    }
+    private readonly List<Crystal> crystals = new(), fragments = new();
+    private BoxCollider gateCollider;
+    private Vector3 GateCentre => new(XMax, Height(XMax - .5f, (GateZ0 + GateZ1) / 2) + 1.8f, (GateZ0 + GateZ1) / 2);
+
     // ground heights over the wood, one per metre
-    private const float GX0 = -177f, GZ0 = 1f;
-    private const int GW = 62, GH = 30;
+    private const float GX0 = -183f, GZ0 = 1f;
+    private const int GW = 68, GH = 30;
     private readonly float[,] ground = new float[GW, GH];
 
     private int perch;
@@ -193,11 +205,14 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         landClip = Resources.Load<AudioClip>("Needlewood/GrinchLand");
         laughClip = Resources.Load<AudioClip>("Needlewood/GrinchLaugh");
         ringClip = Resources.Load<AudioClip>("Needlewood/EarRing");
+        crackClip = Resources.Load<AudioClip>("Shatterwater/GateCrack");
+        shatterClip = Resources.Load<AudioClip>("Shatterwater/GateShatter");
         shardClip = Resources.Load<AudioClip>("Gate/KeyRestored");
 
         SampleGround();
         ClearScenery();
         BuildWalls();
+        BuildGate();
         FindPerches();
         PlantTrees();
         glints = Particles("Frost glints", 800);
@@ -219,11 +234,21 @@ internal sealed class NeedlewoodStage : MonoBehaviour
 
     private void SampleGround()
     {
+        var gully = GameObject.Find("Smoke | Gully");
+        MeshCollider gullyCollider = null;
+        if (gully != null && !gully.TryGetComponent(out gullyCollider))
+        {
+            gullyCollider = gully.AddComponent<MeshCollider>();
+            Physics.SyncTransforms();
+        }
         for (int i = 0; i < GW; i++)
         for (int j = 0; j < GH; j++)
         {
             var ray = new Ray(new Vector3(GX0 + i, 80f, GZ0 + j), Vector3.down);
-            ground[i, j] = snowCollider.Raycast(ray, out var hit, 200f) ? hit.point.y : 2f;
+            if (snowCollider.Raycast(ray, out var hit, 200f)) ground[i, j] = hit.point.y;
+            // (the snowfield has a hole where the gully is: there, the level of the gully's floor)
+            else if (gullyCollider != null && gullyCollider.Raycast(new Ray(new Vector3(GX0 + i, 80f, 13f), Vector3.down), out hit, 200f)) ground[i, j] = hit.point.y;
+            else ground[i, j] = 2f;
         }
     }
 
@@ -240,97 +265,32 @@ internal sealed class NeedlewoodStage : MonoBehaviour
 
     private static bool Inside(Vector3 p) => p.x > XMin && p.x < XMax && p.z > ZMin - .5f && p.z < ZMax + .5f && p.y > .5f && p.y < 12f;
 
-    // The scenery forest's spruces are merged into big chunks: take out the ones standing where the wood is now
-    private void ClearScenery()
-    {
-        var root = GameObject.Find("North Pole Surroundings");
-        if (root == null) return;
-        // (and the ones on the mountain's north flank, between the wood and G.'s perches)
-        var area = new Rect(XMin - 1.5f, -12f, XMax - XMin + 3f, ZMax + 1.5f + 12f);
-        foreach (Transform chunk in root.transform)
-        {
-            if (!chunk.name.StartsWith("Surroundings | Spruce stand") || !chunk.TryGetComponent<MeshFilter>(out var filter) || !chunk.TryGetComponent<Renderer>(out var r)) continue;
-            var b = r.bounds;
-            if (b.max.x < area.xMin || b.min.x > area.xMax || b.max.z < area.yMin || b.min.z > area.yMax) continue;
-            var mesh = filter.sharedMesh;
-            if (mesh == null || !mesh.isReadable) continue;
-            var verts = mesh.vertices;
-            var world = chunk.localToWorldMatrix;
-
-            // weld by position, then group triangles into separate trees
-            var weld = new Dictionary<Vector3Int, int>();
-            var id = new int[verts.Length];
-            for (int i = 0; i < verts.Length; i++)
-            {
-                var key = Vector3Int.RoundToInt(verts[i] * 200f);
-                if (!weld.TryGetValue(key, out id[i])) { id[i] = weld.Count; weld[key] = id[i]; }
-            }
-            var parent = new int[weld.Count];
-            for (int i = 0; i < parent.Length; i++) parent[i] = i;
-            int Find(int x) { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
-            var subs = new int[mesh.subMeshCount][];
-            for (int s = 0; s < subs.Length; s++)
-            {
-                subs[s] = mesh.GetTriangles(s);
-                for (int k = 0; k < subs[s].Length; k += 3)
-                {
-                    int a = Find(id[subs[s][k]]), bb = Find(id[subs[s][k + 1]]), c = Find(id[subs[s][k + 2]]);
-                    parent[bb] = a;
-                    parent[Find(c)] = a;
-                }
-            }
-            // each group's footprint: the lowest point is the foot of the tree
-            var low = new Dictionary<int, Vector3>();
-            for (int i = 0; i < verts.Length; i++)
-            {
-                int g = Find(id[i]);
-                var w = world.MultiplyPoint3x4(verts[i]);
-                if (!low.TryGetValue(g, out var have) || w.y < have.y) low[g] = w;
-            }
-            bool cut = false;
-            var keep = new List<int>[subs.Length];
-            for (int s = 0; s < subs.Length; s++)
-            {
-                keep[s] = new List<int>(subs[s].Length);
-                for (int k = 0; k < subs[s].Length; k += 3)
-                {
-                    var foot = low[Find(id[subs[s][k]])];
-                    if (area.Contains(new Vector2(foot.x, foot.z))) { cut = true; continue; }
-                    keep[s].Add(subs[s][k]); keep[s].Add(subs[s][k + 1]); keep[s].Add(subs[s][k + 2]);
-                }
-            }
-            if (!cut) continue;
-            var copy = Instantiate(mesh);
-            copy.name = mesh.name + " (Needlewood cleared)";
-            for (int s = 0; s < subs.Length; s++) copy.SetTriangles(keep[s], s);
-            filter.sharedMesh = copy;
-        }
-    }
+    // Out with the scenery spruces standing where the wood is now (and on the mountain's north flank, between the
+    // wood and the mountain).
+    private void ClearScenery() => SnowBanks.ClearSpruces(new Rect(XMin - 1.5f, -12f, XMax - XMin + 3f, ZMax + 1.5f + 12f), "Needlewood");
 
     // Snow banks all round the wood, like the gully's: the mountain side, the forest side and the far end, open
-    // only where the gully comes in. The south bank's crest is broad and flat: G. runs along it.
+    // where the gully comes in and where the ice gate stands. The south bank's crest is broad and flat: G. runs along it.
     private void BuildWalls()
     {
         var walls = new GameObject("Needlewood walls").transform;
         walls.SetParent(transform, false);
-        var line = Fillet(new[]
+        var o = new SnowBanks.Options { halfWidth = BankHalfWidth, height = BankHeight, flat = c => (FloorZ0 + .3f - c.y) / 2f };
+        // The banks start back inside the gully, on top of the gully's own banks (which fade out towards its
+        // mouth), so the two run into each other with no dip between; they end square against the gate.
+        o.taperEnd = false;
+        bankCollider = SnowBanks.Build(walls, "Needlewood | Snow bank south", new[]
         {
-            new Vector2(XMin, MouthZ0), new Vector2(XMin, ZMin), new Vector2(XMax, ZMin), new Vector2(XMax, ZMax),
-            new Vector2(XMin, ZMax), new Vector2(XMin, MouthZ1),
-        }, 3f, .5f);
-        var bank = new GameObject("Needlewood | Snow bank");
-        bank.transform.SetParent(walls, false);
-        var mesh = BankMesh(line);
-        bank.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var gully = GameObject.Find("Smoke | Gully");
-        Material snow = null;
-        if (gully != null && gully.TryGetComponent<Renderer>(out var gr) && gr.sharedMaterials.Length > 0) snow = gr.sharedMaterials[0];
-        if (snow == null && snowCollider.TryGetComponent<Renderer>(out var sr)) snow = sr.sharedMaterial;
-        bank.AddComponent<MeshRenderer>().sharedMaterial = snow;
-        bankCollider = bank.AddComponent<MeshCollider>();
-        bankCollider.sharedMesh = mesh;
+            new Vector2(GullyX, GullyCrestZ0), new Vector2(-169f, GullyCrestZ0), new Vector2(-164f, ZMin), new Vector2(XMax, ZMin),
+            new Vector2(XMax, GateZ0),
+        }, 3f, Height, o);
+        var o2 = new SnowBanks.Options { halfWidth = BankHalfWidth, height = BankHeight, taperStart = false };
+        SnowBanks.Build(walls, "Needlewood | Snow bank north", new[]
+        {
+            new Vector2(XMax, GateZ1), new Vector2(XMax, ZMax), new Vector2(XMin, ZMax), new Vector2(XMin, GullyCrestZ1), new Vector2(GullyX, GullyCrestZ1),
+        }, 3f, Height, o2);
 
-        // (and invisible walls along the crests, in case anyone scrambles up a slope)
+        // (and invisible walls along the crests, in case anyone finds a way up)
         void Wall(Vector2 a, Vector2 b)
         {
             var box = new GameObject("Needlewood wall").AddComponent<BoxCollider>();
@@ -341,104 +301,153 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         }
         Wall(new Vector2(XMin, ZMin), new Vector2(XMax, ZMin));
         Wall(new Vector2(XMin, ZMax), new Vector2(XMax, ZMax));
-        Wall(new Vector2(XMax, ZMin), new Vector2(XMax, ZMax));
+        Wall(new Vector2(XMax, ZMin), new Vector2(XMax, GateZ0 - .2f));
+        Wall(new Vector2(XMax, GateZ1 + .2f), new Vector2(XMax, ZMax));
         Wall(new Vector2(XMin, ZMin), new Vector2(XMin, MouthZ0));
         Wall(new Vector2(XMin, MouthZ1), new Vector2(XMin, ZMax));
     }
 
-    // A polyline with its corners rounded off, resampled every `step` metres.
-    private static List<Vector2> Fillet(Vector2[] pts, float radius, float step)
-    {
-        var rough = new List<Vector2> { pts[0] };
-        for (int i = 1; i < pts.Length - 1; i++)
-        {
-            Vector2 a = pts[i - 1] - pts[i], b = pts[i + 1] - pts[i];
-            float r = Mathf.Min(radius, a.magnitude * .5f, b.magnitude * .5f);
-            Vector2 p0 = pts[i] + a.normalized * r, p2 = pts[i] + b.normalized * r;
-            for (int k = 0; k <= 8; k++)
-            {
-                float t = k / 8f;
-                rough.Add((1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * pts[i] + t * t * p2);
-            }
-        }
-        rough.Add(pts[pts.Length - 1]);
-        var even = new List<Vector2> { rough[0] };
-        float carry = 0;
-        for (int i = 1; i < rough.Count; i++)
-        {
-            Vector2 a = rough[i - 1], b = rough[i];
-            float len = (b - a).magnitude;
-            if (len < 1e-4f) continue;
-            float s = step - carry;
-            while (s <= len) { even.Add(Vector2.Lerp(a, b, s / len)); s += step; }
-            carry = len - (s - step);
-        }
-        if ((even[even.Count - 1] - rough[rough.Count - 1]).magnitude > step * .3f) even.Add(rough[rough.Count - 1]);
-        return even;
-    }
+    // ---------- the ice gate ----------
 
-    // A rounded, lumpy bank of snow along the line, sitting on the snowfield, with a skirt tucked under it.
-    private Mesh BankMesh(List<Vector2> line)
+    // A six-sided ice crystal, flat-shaded: base at the origin, 1 across and 1 tall (scaled per crystal).
+    private static Mesh CrystalMesh()
     {
-        const int Across = 18;
-        int n = line.Count, row = Across + 3;
-        var verts = new List<Vector3>(n * row);
-        var tris = new List<int>((n - 1) * (row - 1) * 6);
-        float total = 0, along = 0;
-        for (int i = 1; i < n; i++) total += (line[i] - line[i - 1]).magnitude;
-        for (int i = 0; i < n; i++)
+        var v = new List<Vector3>();
+        var t = new List<int>();
+        const float Body = .78f;
+        Vector3 Ring(int i, float y) { float a = i * Mathf.PI / 3; return new Vector3(Mathf.Cos(a), y, Mathf.Sin(a)); }
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { int n = v.Count; v.Add(a); v.Add(b); v.Add(c); v.Add(d); t.Add(n); t.Add(n + 1); t.Add(n + 2); t.Add(n); t.Add(n + 2); t.Add(n + 3); }
+        void Tri(Vector3 a, Vector3 b, Vector3 c) { int n = v.Count; v.Add(a); v.Add(b); v.Add(c); t.Add(n); t.Add(n + 1); t.Add(n + 2); }
+        var tip = new Vector3(0, 1, 0);
+        for (int i = 0; i < 6; i++)
         {
-            if (i > 0) along += (line[i] - line[i - 1]).magnitude;
-            Vector2 dir = (line[Mathf.Min(i + 1, n - 1)] - line[Mathf.Max(i - 1, 0)]).normalized;
-            Vector2 side = new(-dir.y, dir.x), c = line[i];
-            float south = Mathf.Clamp01((FloorZ0 + .3f - c.y) / 2f); // the south bank: flat-topped, for G. to run along
-            float p = Mathf.Lerp(2.2f, 4.5f, south);
-            float wander = (Mathf.PerlinNoise(along * .09f, 3.1f) - .5f) * .8f * (1 - south * .8f);
-            float h = BankHeight * Mathf.Lerp(.85f + .35f * Mathf.PerlinNoise(along * .13f, 7.7f), 1.05f, south);
-            h *= Mathf.Lerp(.15f, 1f, Mathf.SmoothStep(0, 1, Mathf.Min(along, total - along) / 2f)); // round noses at the gully
-            for (int k = -1; k <= Across + 1; k++)
-            {
-                bool skirt = k < 0 || k > Across;
-                float u = Mathf.Clamp(k / (float)Across * 2f - 1f, -1f, 1f);
-                float prof = skirt ? 0 : Mathf.Pow(Mathf.Max(0, 1 - Mathf.Pow(Mathf.Abs(u), p)), 1f / p);
-                // bulges in the faces, so the light picks out the shape of the snow (the crest itself stays smooth)
-                float face = 4f * prof * (1 - prof);
-                var c0 = c + side * u * BankHalfWidth;
-                float bulge = (Mathf.PerlinNoise(c0.x * .55f + 11f, c0.y * .55f + 5f) - .5f) * 1.1f * face;
-                var xz = c + side * (u * BankHalfWidth * (skirt ? 1.06f : 1f) + wander + Mathf.Sign(u) * bulge);
-                float g = Height(xz.x, xz.y);
-                float y;
-                if (skirt) y = g - 1.2f;
-                else
-                {
-                    float lump = (Mathf.PerlinNoise(xz.x * .45f + 40f, xz.y * .45f) - .5f) * (.4f * (1 - south * .85f) + .7f * face);
-                    y = g - .05f + h * prof + lump * prof;
-                }
-                verts.Add(new Vector3(xz.x, y, xz.y));
-            }
+            Vector3 a0 = Ring(i, 0), a1 = Ring(i + 1, 0), b0 = Ring(i, Body), b1 = Ring(i + 1, Body);
+            Quad(a0, b0, b1, a1);
+            Tri(b0, tip, b1);
+            Tri(Vector3.zero, a0, a1); // (closed underneath too: the chunks tumble)
         }
-        for (int i = 0; i < n - 1; i++)
-        for (int k = 0; k < row - 1; k++)
-        {
-            int a = i * row + k, b = a + 1, c = a + row, d = c + 1;
-            tris.Add(a); tris.Add(b); tris.Add(c);
-            tris.Add(b); tris.Add(d); tris.Add(c);
-        }
-        var mesh = new Mesh { name = "Needlewood snow bank" };
-        mesh.indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-        mesh.SetVertices(verts);
-        mesh.SetTriangles(tris, 0);
+        var mesh = new Mesh { name = "Ice gate crystal" };
+        mesh.SetVertices(v);
+        mesh.SetTriangles(t, 0);
         mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        // the normals should point up out of the snow; flip the winding if they don't
-        var nm = mesh.normals;
-        if (nm[row / 2].y < 0)
+        // outward faces: flip if the first side faces in
+        if (Vector3.Dot(mesh.normals[0], Ring(0, 0) + Ring(1, 0)) < 0)
         {
-            for (int t = 0; t < tris.Count; t += 3) (tris[t + 1], tris[t + 2]) = (tris[t + 2], tris[t + 1]);
-            mesh.SetTriangles(tris, 0);
+            for (int i = 0; i < t.Count; i += 3) (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
+            mesh.SetTriangles(t, 0);
             mesh.RecalculateNormals();
         }
+        mesh.RecalculateBounds();
         return mesh;
+    }
+
+    private void BuildGate()
+    {
+        var root = new GameObject("Needlewood | Ice gate").transform;
+        root.SetParent(transform, false);
+        Material ice = null;
+        if (needlePrefab != null && needlePrefab.GetComponentInChildren<Renderer>() is { } nr) ice = nr.sharedMaterial;
+        var mesh = CrystalMesh();
+        var rng = new System.Random(2312);
+        float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+        Transform Piece(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            go.GetComponent<MeshRenderer>().sharedMaterial = ice;
+            return go.transform;
+        }
+        float z0 = GateZ0 - 1f, z1 = GateZ1 + 1f, zc = (GateZ0 + GateZ1) / 2;
+        for (int row = 0; row < 2; row++)
+        for (float z = z0 + row * .42f; z <= z1; z += R(.72f, .9f))
+        {
+            float middle = 1 - Mathf.Abs(z - zc) / ((z1 - z0) / 2);
+            float x = XMax + (row == 0 ? -.32f : .36f) + R(-.12f, .12f);
+            float rad = R(.36f, .58f), h = (row == 0 ? 1f : .82f) * Mathf.Lerp(2.4f, 4.5f, Mathf.SmoothStep(0, 1, middle)) * R(.85f, 1.1f);
+            var t = Piece("Ice crystal", root);
+            var foot = new Vector3(x, Mathf.Min(Height(x, z), Height(x - 1f, z)) - .3f, z);
+            t.SetPositionAndRotation(foot, Quaternion.Euler(R(-9f, 9f), R(0f, 60f), R(-9f, 9f)));
+            t.localScale = new Vector3(rad, h, rad);
+            crystals.Add(new Crystal { t = t, home = foot, scale = t.localScale });
+            // ...and the chunks it bursts into
+            for (int k = 0; k < 3; k++)
+            {
+                var f = Piece("Ice chunk", root);
+                f.gameObject.SetActive(false);
+                fragments.Add(new Crystal { t = f, home = foot + Vector3.up * h * (.18f + .3f * k), scale = new Vector3(rad * R(.7f, .95f), h * R(.22f, .3f), rad * R(.7f, .95f)) });
+            }
+        }
+        gateCollider = root.gameObject.AddComponent<BoxCollider>();
+        gateCollider.center = new Vector3(XMax, GateCentre.y + 1f, zc);
+        gateCollider.size = new Vector3(1.6f, 8f, GateZ1 - GateZ0 + 1.2f);
+    }
+
+    private void SetGate(bool standing)
+    {
+        gateCollider.enabled = standing;
+        foreach (var c in crystals)
+        {
+            c.t.gameObject.SetActive(standing);
+            c.t.position = c.home;
+        }
+        foreach (var f in fragments) f.t.gameObject.SetActive(false);
+    }
+
+    private IEnumerator ShatterGate()
+    {
+        var centre = GateCentre;
+        StartCoroutine(Zoom(baseFov * .85f, .9f));
+        yield return LookAt(centre, .9f);
+        Play(crackClip, 1f);
+        // it groans and shivers, and frost spits from the cracks...
+        for (float t = 0; t < 1.5f; t += Time.deltaTime)
+        {
+            float k = t / 1.5f;
+            foreach (var c in crystals) c.t.position = c.home + Random.insideUnitSphere * .06f * k * k;
+            if (Random.value < .2f + .6f * k) Glint(centre + new Vector3(Random.Range(-.7f, .7f), Random.Range(-1.6f, 2.2f), Random.Range(-3f, 3f)));
+            yield return null;
+        }
+        // ...and bursts
+        Play(shatterClip, 1f);
+        gateCollider.enabled = false;
+        StartCoroutine(Shake(.55f, 2.2f));
+        StartCoroutine(Zoom(baseFov, 1.2f));
+        var from = centre - Vector3.right * 2.5f;
+        foreach (var c in crystals) c.t.gameObject.SetActive(false);
+        foreach (var f in fragments)
+        {
+            f.t.gameObject.SetActive(true);
+            f.t.SetPositionAndRotation(f.home, Random.rotation);
+            f.t.localScale = f.scale;
+            var away = f.home - from;
+            away.y = 0;
+            f.vel = away.normalized * Random.Range(2.5f, 6.5f) + Vector3.up * Random.Range(2f, 5.5f);
+            f.spin = Random.onUnitSphere * Random.Range(160f, 520f);
+        }
+        for (int i = 0; i < 80; i++) Glint(centre + new Vector3(Random.Range(-1f, 1f), Random.Range(-1.8f, 2.4f), Random.Range(-3.2f, 3.2f)));
+        for (float t = 0; t < 2.4f; t += Time.deltaTime)
+        {
+            float dt = Time.deltaTime;
+            float shrink = Mathf.Clamp01((2.4f - t) / 1f);
+            foreach (var f in fragments)
+            {
+                f.vel += Gravity * dt;
+                var p = f.t.position + f.vel * dt;
+                float floor = Height(Mathf.Min(p.x, -116.5f), p.z) + .1f;
+                if (p.y < floor)
+                {
+                    p.y = floor;
+                    f.vel = new Vector3(f.vel.x * .45f, -f.vel.y * .3f, f.vel.z * .45f);
+                    f.spin *= .5f;
+                }
+                f.t.position = p;
+                f.t.Rotate(f.spin * dt, Space.World);
+                f.t.localScale = f.scale * shrink;
+            }
+            yield return null;
+        }
+        foreach (var f in fragments) f.t.gameObject.SetActive(false);
     }
 
     // G.'s perches along the crest of the south bank.
@@ -449,9 +458,14 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         for (int i = 0; i < PerchCount; i++)
         {
             float x = PerchX0 + i * PerchStep;
-            Perches[i] = bankCollider.Raycast(new Ray(new Vector3(x, 60f, ZMin), Vector3.down), out var hit, 120f)
-                ? hit.point - Vector3.up * .04f
-                : new Vector3(x, Height(x, ZMin) + BankHeight, ZMin);
+            Perches[i] = new Vector3(x, Height(x, ZMin) + BankHeight, ZMin);
+            float top = float.MinValue;
+            for (float z = ZMin - 1.5f; z <= ZMin + 3f; z += .25f)
+                if (bankCollider.Raycast(new Ray(new Vector3(x, 60f, z), Vector3.down), out var hit, 120f) && hit.point.y > top)
+                {
+                    top = hit.point.y;
+                    Perches[i] = hit.point - Vector3.up * .04f;
+                }
         }
     }
 
@@ -1177,7 +1191,9 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         var off = BehindBank(grinch.transform.position, 2f);
         yield return grinch.Leap(off, 3.5f, 1f, off + (off - grinch.transform.position));
         grinch.Show(false);
-        Caption("FOURTH SHARD!", "G. has fled back up the mountain... for now.", 3f);
+        // with the curse gone, G.'s ice gate can't hold
+        yield return ShatterGate();
+        Caption("FOURTH SHARD!", "G.'s ice gate has shattered: the way east is open.", 3.4f);
         walker.enabled = true;
         Busy = false;
     }
@@ -1257,6 +1273,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         grinch.RaiseSack = 0;
         ResetWood();
         shard.Restore(GameProgress.Has(Milestone.FourthShard));
+        SetGate(!GameProgress.Has(Milestone.FourthShard));
     }
 
     private void Update()

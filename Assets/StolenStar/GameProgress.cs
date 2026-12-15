@@ -27,7 +27,8 @@ internal enum Milestone
     SmokeEntered = 19, // stepped into Smog Hollow, where G.'s smoke machines are
     SmokeCleared = 20, // got past the machines at the far end of Smog Hollow
     ForestEntered = 21, // walked into Needlewood, the cursed spruce wood, and G. showed up with his coal
-    FourthShard = 22,   // picked up the shard at the far end of Needlewood (G. fled over the mountain)
+    FourthShard = 22,   // picked up the shard at the far end of Needlewood (G. fled, and his ice gate shattered)
+    FloesCrossed = 23,  // hopped the drifting floes all the way up Shatterwater to its north shore (no shard there)
 }
 
 internal static class GameProgress
@@ -90,6 +91,7 @@ internal static class GameProgress
         new("Frostbite Path", Milestone.BatsCleared, new Vector3(-280.28f, 3.28f, -2.69f), 3f, "G.'s blizzard freezes the snow beside the path."),
         new("Smog Hollow", Milestone.SmokeEntered, new Vector3(-231.3f, 1.04f, 11.7f), 90f, "Find a way past G.'s smoke machines."),
         new("Needlewood", Milestone.ForestEntered, new Vector3(-168.6f, 4.3f, 12.9f), 90f, "Cursed spruces, ice needles and a sack of G.'s coal."),
+        new("Shatterwater", Milestone.FourthShard, new Vector3(-119.2f, 2.4f, 10.8f), 90f, "G. smashed the lake ice: hop the drifting floes."),
     };
 
     public static void Restore(Milestone m)
@@ -135,6 +137,7 @@ internal static class GameProgress
         Milestone.SmokeCleared => "Past Smog Hollow",
         Milestone.ForestEntered => "Needlewood",
         Milestone.FourthShard => "Needlewood Shard",
+        Milestone.FloesCrossed => "North Shore of Shatterwater",
         _ => "Workshop",
     };
 
@@ -142,6 +145,7 @@ internal static class GameProgress
     public static string PlaceAt(Vector3 p)
     {
         if (BatBurrow.InTunnel(p)) return BatBurrow.Along(p, out _, out _) > BatBurrow.Length - 8f ? "End of Batwing Burrow" : "Batwing Burrow";
+        if (p.x > -118.2f && p.x < -86f && p.z > 3.5f && p.z < 91f && p.y > -1f) return p.z > 77f ? "North Shore of Shatterwater" : "Shatterwater";
         if (p.x > -172f && p.x < -118f && p.z > 5.5f && p.z < 27f && p.y > 1f) return p.x > -127f ? "End of Needlewood" : "Needlewood";
         if (p.x > -232.5f && p.x < -165f && p.z > 7f && p.y > .5f) return p.x > -177.5f ? "Past Smog Hollow" : "Smog Hollow";
         if (p.x < -228f && p.x > -282f && p.z > -3f && p.y > .5f) return p.x > -237f ? "End of Frostbite Path" : "Frostbite Path";
