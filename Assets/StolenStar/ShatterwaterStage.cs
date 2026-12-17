@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // round and round on the open water. The gate opens straight onto the water, so there's no walking round it:
 // hop east from floe to floe, then turn left (an arrow-shaped floe points the way) and ride the floes all the
 // way up the lake's long north arm, timing each jump as they swing near and away. The water is freezing: fall
-// in and you're back at the gate. There's no shard on the far shore, only G.'s footprints heading into the trees.
+// in and you're back at the gate. There's no shard on the far shore: that's Twinkle Glade (TwinkleGlade.cs).
 // The lake is carved into the snowfield (and the frozen lake's north rim): the triangles under it are swapped for
 // a finer copy, sunk into a basin, with a little lip of snow raised round it wherever the ground is lower than the
 // water. No floe ever drifts within jumping distance of any shore but the far one, and an invisible fence just
@@ -165,7 +165,6 @@ internal sealed class ShatterwaterStage : MonoBehaviour
         BuildWater();
         BuildFences();
         BuildFloes(ice);
-        BuildFootprints();
         spray = Spray();
         BuildOverlay();
         wipe = ScreenWipe.Create(transform, font);
@@ -608,63 +607,6 @@ internal sealed class ShatterwaterStage : MonoBehaviour
         }
     }
 
-    // ---------- G.'s footprints on the far shore ----------
-
-    // Long, clawed and blackened, like the ones the elves found outside the workshop, heading off into the trees.
-    private void BuildFootprints()
-    {
-        var mesh = new Mesh { name = "G. footprint" };
-        var v = new List<Vector3> { Vector3.zero };
-        var t = new List<int>();
-        const int Steps = 12;
-        for (int i = 0; i < Steps; i++)
-        {
-            float a = i / (float)Steps * Mathf.PI * 2;
-            float wide = Mathf.Sin(a) > 0 ? .13f : .1f; // broader at the toes
-            v.Add(new Vector3(Mathf.Cos(a) * wide, 0, Mathf.Sin(a) * .26f));
-        }
-        for (int i = 0; i < Steps; i++) { t.Add(0); t.Add(1 + (i + 1) % Steps); t.Add(1 + i); }
-        // three claws out past the toes
-        for (int c = -1; c <= 1; c++)
-        {
-            int n = v.Count;
-            v.Add(new Vector3(c * .07f - .03f, 0, .2f));
-            v.Add(new Vector3(c * .07f + .03f, 0, .2f));
-            v.Add(new Vector3(c * .1f, 0, .42f));
-            t.Add(n); t.Add(n + 2); t.Add(n + 1);
-        }
-        mesh.SetVertices(v);
-        mesh.SetTriangles(t, 0);
-        mesh.RecalculateNormals();
-        if (mesh.normals[0].y < 0)
-        {
-            for (int i = 0; i < t.Count; i += 3) (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
-            mesh.SetTriangles(t, 0);
-            mesh.RecalculateNormals();
-        }
-        mesh.RecalculateBounds();
-        var mat = Paint("G. footprint", new Color(.07f, .12f, .06f), 0, 0);
-        var trail = new GameObject("G. footprints").transform;
-        trail.SetParent(transform, false);
-        var from = new Vector2(-98.6f, 78.4f);
-        var to = new Vector2(-101.5f, 89.4f);
-        var heading = (to - from).normalized;
-        var side = new Vector2(heading.y, -heading.x);
-        float yaw = Mathf.Atan2(heading.x, heading.y) * Mathf.Rad2Deg;
-        int count = Mathf.FloorToInt((to - from).magnitude / .75f);
-        for (int i = 0; i <= count; i++)
-        {
-            var at = from + heading * (i * .75f) + side * (i % 2 == 0 ? .17f : -.17f);
-            var go = new GameObject("Footprint", typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(trail, false);
-            go.transform.SetPositionAndRotation(new Vector3(at.x, Ground(at.x, at.y) + .025f, at.y), Quaternion.Euler(0, yaw + (i % 2 == 0 ? 6f : -6f), 0));
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-    }
-
     // ---------- splashes and captions ----------
 
     private ParticleSystem Spray()
@@ -828,7 +770,7 @@ internal sealed class ShatterwaterStage : MonoBehaviour
     {
         Play(ashoreClip, .6f, .85f);
         GameProgress.Reach(Milestone.FloesCrossed, p, walker.transform.eulerAngles.y);
-        Caption("ACROSS SHATTERWATER!", "No shard on this shore... only long green footprints, clawed and blackened, heading into the trees.", 4.6f);
+        Caption("ACROSS SHATTERWATER!", "No shard on this shore... but G. has strung lights on four Christmas trees, and left a note.", 4.6f);
     }
 
     // ---------- state ----------
@@ -848,7 +790,7 @@ internal sealed class ShatterwaterStage : MonoBehaviour
     {
         if (walker == null || Time.timeScale == 0) return;
         Vector3 p = walker.transform.position;
-        bool near = Inside(p.x, p.z) > -10f;
+        bool near = Inside(p.x, p.z) > -10f && p.z < ShoreZ; // (quiet once you're up in the glade)
         if (lapping.clip != null)
         {
             float want = near && !GameProgress.Restoring ? .45f * WorkshopTitleMenu.SfxVolume : 0;

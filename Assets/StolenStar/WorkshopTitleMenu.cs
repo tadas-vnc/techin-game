@@ -93,6 +93,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private SmogHollow smog;
     private NeedlewoodStage needlewood;
     private ShatterwaterStage shatterwater;
+    private TwinkleGlade glade;
     private ShardCounter shardCounter;
     private bool switching;
     private bool playing;
@@ -380,7 +381,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         SyncGameplayMusic();
         var sfx = audioChannels[2];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -473,6 +474,10 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             shatterwater = ShatterwaterStage.Begin(walker, gameCamera, serif);
         else
             shatterwater.Restore();
+        if (glade == null)
+            glade = TwinkleGlade.Begin(walker, serif);
+        else
+            glade.Restore();
         if (shardCounter == null)
             shardCounter = ShardCounter.Create(serif, sans);
         else
