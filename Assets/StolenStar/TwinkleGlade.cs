@@ -59,6 +59,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
     private float steady;      // all the lights full on (after a win)
     private Material ringMat, topperOff, topperOn;
     private Transform ring, gateLeft, gateRight;
+    private BoxCollider gateBar;     // the closed gate's invisible part
     private MeshCollider[] grounds;
     private AudioSource voice;
     private AudioClip chime, treeRight, roundRight, wrong, lightsOn, allLit, gateOpen;
@@ -280,6 +281,19 @@ internal sealed class TwinkleGlade : MonoBehaviour
         }
         Block(new Vector2(FenceX0 - .6f, SideZ), new Vector2(FenceX0 + 4f, SideZ));
         Block(new Vector2(FenceX1 + .6f, SideZ), new Vector2(FenceX1 - 4f, SideZ));
+        // and the invisible fences round the glade stand just inside the wooden ones, so there's no walking into
+        // the rails; the gate's part of it goes when the gate opens (into Hollyberry Mill)
+        const float In = .35f;
+        float gw = GateX - GateHalf - .05f, ge = GateX + GateHalf + .05f;
+        Block(new Vector2(FenceX0 + In, SideZ - .4f), new Vector2(FenceX0 + In, GateZ - In));
+        Block(new Vector2(FenceX1 - In, SideZ - .4f), new Vector2(FenceX1 - In, GateZ - In));
+        Block(new Vector2(FenceX0 + In, GateZ - In), new Vector2(gw, GateZ - In));
+        Block(new Vector2(ge, GateZ - In), new Vector2(FenceX1 - In, GateZ - In));
+        var bar = new GameObject("Glade gate (closed)").AddComponent<BoxCollider>();
+        bar.transform.SetParent(fence, false);
+        bar.transform.position = new Vector3(GateX, Ground(GateX, GateZ) + 4f, GateZ - In);
+        bar.size = new Vector3(ge - gw + .4f, 16f, .4f);
+        gateBar = bar;
         // the gate: two posts and two doors, each hung from its post
         float g = Ground(GateX, GateZ);
         Box(fence, "Gate post", new Vector3(GateX - GateHalf - .12f, g + .85f, GateZ), new Vector3(.26f, 1.9f, .26f), dark);
@@ -311,6 +325,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
         // they swing out, away from the glade
         gateLeft.localRotation = Quaternion.Euler(0, -100f * open, 0);
         gateRight.localRotation = Quaternion.Euler(0, 100f * open, 0);
+        if (gateBar != null) gateBar.enabled = open < 1f;
     }
 
     // G.'s note on a stake by the ring, facing whoever comes up off the floes.

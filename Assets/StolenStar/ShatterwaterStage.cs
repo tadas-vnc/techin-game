@@ -407,10 +407,10 @@ internal sealed class ShatterwaterStage : MonoBehaviour
         Wall(new Vector2(-120.2f, GateZ0 - .1f), new Vector2(w + .7f, GateZ0 - .1f));  // either side of the gate,
         Wall(new Vector2(-120.2f, GateZ1 + .1f), new Vector2(w + .7f, GateZ1 + .1f));  // along the foot of the bank
         Wall(new Vector2(w - 1f, s), new Vector2(e, s));                              // south
-        Wall(new Vector2(e, s), new Vector2(e, Clearing.yMax));                       // east
+        Wall(new Vector2(e, s), new Vector2(e, ShoreZ - .6f));                        // east
         Wall(new Vector2(-119.8f, nA), new Vector2(wB, nA));                            // north of the first leg
-        Wall(new Vector2(wB, nA), new Vector2(wB, Clearing.yMax));                    // west of the long arm
-        Wall(new Vector2(wB, Clearing.yMax), new Vector2(e, Clearing.yMax));          // the far side of the clearing
+        Wall(new Vector2(wB, nA), new Vector2(wB, ShoreZ - .6f));                     // west of the long arm
+        // (from the shore on, Twinkle Glade's own fences take over: TwinkleGlade.BuildFence)
     }
 
     // ---------- the floes ----------

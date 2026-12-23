@@ -30,6 +30,10 @@ internal enum Milestone
     FourthShard = 22,   // picked up the shard at the far end of Needlewood (G. fled, and his ice gate shattered)
     FloesCrossed = 23,  // hopped the drifting floes all the way up Shatterwater to its north shore (no shard there)
     TreesLit = 24,      // repeated G.'s Christmas-light pattern six long in Twinkle Glade: his gate north opened
+    PostEntered = 25,   // walked through G.'s gate into Penguin Post, where four penguins guard the fifth shard
+    PresentsFound = 26, // hopped across Tinsel Creek to G.'s present stash (the checkpoint for the heavy trip back)
+    PresentsGiven = 27, // got G.'s presents to the penguins before they grew too heavy: the penguins stepped aside
+    FifthShard = 28,    // took the shard from the penguins' pen
 }
 
 internal static class GameProgress
@@ -45,7 +49,7 @@ internal static class GameProgress
 
     public static bool Has(Milestone m) => Reached >= m;
 
-    public static int Shards => Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
+    public static int Shards => Reached >= Milestone.FifthShard ? 5 : Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
 
     // True while Changed is being raised for a loaded save (nothing was just achieved).
     public static bool Restoring { get; private set; }
@@ -94,6 +98,7 @@ internal static class GameProgress
         new("Needlewood", Milestone.ForestEntered, new Vector3(-168.6f, 4.3f, 12.9f), 90f, "Cursed spruces, ice needles and a sack of G.'s coal."),
         new("Shatterwater", Milestone.FourthShard, new Vector3(-119.2f, 2.4f, 10.8f), 90f, "G. smashed the lake ice: hop the drifting floes."),
         new("Twinkle Glade", Milestone.FloesCrossed, new Vector3(-97.4f, 1.9f, 78.4f), 0f, "Remember the order G.'s Christmas trees light up in."),
+        new("Penguin Post", Milestone.PostEntered, new Vector3(-99.5f, 2.6f, 91.2f), 0f, "Fetch G.'s presents across Tinsel Creek for the penguins."),
     };
 
     public static void Restore(Milestone m)
@@ -141,12 +146,19 @@ internal static class GameProgress
         Milestone.FourthShard => "Needlewood Shard",
         Milestone.FloesCrossed => "Twinkle Glade",
         Milestone.TreesLit => "G.'s Open Gate",
+        Milestone.PostEntered => "Penguin Post",
+        Milestone.PresentsFound => "G.'s Present Stash",
+        Milestone.PresentsGiven => "Penguin Post",
+        Milestone.FifthShard => "Penguin Post Shard",
         _ => "Workshop",
     };
 
     // Label for a manual save, from where the player stands.
     public static string PlaceAt(Vector3 p)
     {
+        if (PenguinPost.OnLedge(p)) return "G.'s Present Stash";
+        if (PenguinPost.OverCreek(p) || PenguinPost.OnDock(p)) return "Tinsel Creek";
+        if (PenguinPost.InPost(p) && p.z > 89.7f || p.x > -104.2f && p.x < -94.8f && p.z > 96.7f && p.z < 103.7f && p.y > -3f) return "Penguin Post";
         if (BatBurrow.InTunnel(p)) return BatBurrow.Along(p, out _, out _) > BatBurrow.Length - 8f ? "End of Batwing Burrow" : "Batwing Burrow";
         if (p.x > -118.2f && p.x < -86f && p.z > 3.5f && p.z < 91f && p.y > -1f) return p.z > 77f ? "Twinkle Glade" : "Shatterwater";
         if (p.x > -172f && p.x < -118f && p.z > 5.5f && p.z < 27f && p.y > 1f) return p.x > -127f ? "End of Needlewood" : "Needlewood";

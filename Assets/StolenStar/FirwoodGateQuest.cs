@@ -111,6 +111,12 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             int shards = GameProgress.Shards;
             string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
             float share = shards / (float)GameProgress.ShardTotal;
+            if (GameProgress.Has(Milestone.FifthShard)) return (count, "The way on is still snowed in... for now", share);
+            if (GameProgress.Has(Milestone.PresentsGiven)) return (count, "Take the star shard from the penguins' pen", share);
+            if (GameProgress.Has(Milestone.PostEntered))
+                return (count, PenguinPost.Instance != null && PenguinPost.Instance.Carrying
+                    ? "Get the presents to the penguins, quick!"
+                    : "Fetch G.'s presents from across Tinsel Creek", share);
             if (GameProgress.Has(Milestone.TreesLit)) return (count, "Go through G.'s open gate", share);
             if (GameProgress.Has(Milestone.FloesCrossed)) return (count, "Light G.'s Christmas trees in the right order", share);
             if (GameProgress.Has(Milestone.FourthShard)) return (count, "Ride the drifting floes up Shatterwater to its north shore", share);
