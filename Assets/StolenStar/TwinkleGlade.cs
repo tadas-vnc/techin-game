@@ -366,7 +366,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
         GrinchHandwriting.Line(rect, hand, "a row opens my gate. ONE wrong", 358, 34, 6, rng);
         GrinchHandwriting.Line(rect, hand, "tree and it ALL starts over. HA!", 412, 34, -4, rng);
         GrinchHandwriting.Line(rect, hand, "I never forget. Some people", 486, 32, 4, rng);
-        GrinchHandwriting.Line(rect, hand, "forget a whole house, 50 years back.", 538, 30, -6, rng);
+        GrinchHandwriting.Line(rect, hand, "forget their friends, 50 years back.", 538, 30, -6, rng);
         GrinchHandwriting.Line(rect, hand, "- G.", 612, 44, 200, rng);
     }
 
@@ -440,8 +440,8 @@ internal sealed class TwinkleGlade : MonoBehaviour
 
     private void Caption(string title, string detail, float hold)
     {
-        captionTitle.text = title;
-        captionDetail.text = detail;
+        captionTitle.text = Loc.T(title);
+        captionDetail.text = Loc.T(detail);
         if (captionRun != null) StopCoroutine(captionRun);
         captionRun = StartCoroutine(ShowCaption(hold));
     }
@@ -471,7 +471,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
             State.Playing => "YOUR TURN",
             _ => "STAND ON THE RING",
         };
-        statusText.text = $"{what}   {dots}   ({pattern.Count} of {MaxLength})";
+        statusText.text = $"{Loc.T(what)}   {dots}   ({Loc.F("{0} of {1}", pattern.Count, MaxLength)})";
     }
 
     private void Play(AudioClip clip, float volume, float pitch = 1f)

@@ -34,7 +34,7 @@ internal sealed class DialogueBox : MonoBehaviour
         d.pitchLow = pitchLow;
         d.pitchStep = pitchStep;
         d.loudness = loudness;
-        d.Build(go, speaker, frame, edge, tag);
+        d.Build(go, Loc.T(speaker), frame, edge, tag);
         return d;
     }
 
@@ -176,6 +176,7 @@ internal sealed class DialogueBox : MonoBehaviour
     // Types a line out. With waitForKey it then waits for E / click before returning.
     public IEnumerator Say(string line, bool waitForKey = true)
     {
+        line = Loc.T(line);
         if (box.alpha < 1) yield return Fade(1, .2f);
         lineText.text = "";
         hintText.text = "";
@@ -200,7 +201,7 @@ internal sealed class DialogueBox : MonoBehaviour
             yield return null;
         }
         if (!waitForKey) yield break;
-        hintText.text = "E / click  >";
+        hintText.text = Loc.T("E / click  >");
         yield return null;
         while (!Advance())
         {

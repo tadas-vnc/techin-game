@@ -89,7 +89,7 @@ internal sealed class HexSigns
             text.rectTransform.anchorMax = Vector2.one;
             text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
             text.font = font;
-            text.text = "WAY OUT";
+            text.text = Loc.T("WAY OUT");
             text.fontSize = 150;
             text.fontStyle = FontStyle.Bold;
             text.color = new Color(.25f, .13f, .07f);
@@ -221,7 +221,7 @@ internal sealed class HexSigns
         t.rectTransform.sizeDelta = new Vector2(1200, 100);
         t.rectTransform.anchoredPosition = pos;
         t.font = f;
-        t.text = s;
+        t.text = Loc.T(s);
         t.fontSize = size;
         t.fontStyle = FontStyle.Bold;
         t.color = color;
@@ -268,6 +268,6 @@ internal sealed class HexSigns
         walker.Roll = Mathf.Sin(Time.time * 2.3f) * 6f * ease;
         haze.color = new Color(Hex.r, Hex.g, Hex.b, (.08f + .06f * Mathf.Sin(Time.time * 5f)) * ease);
         hudTitle.rectTransform.localRotation = Quaternion.Euler(0, 0, 180f + Mathf.Sin(Time.time * 3f) * 4f); // upside down, of course
-        hudTimer.text = "Everything's back to front!   " + Mathf.CeilToInt(confusedLeft) + "s";
+        hudTimer.text = Loc.T("Everything's back to front!") + "   " + Mathf.CeilToInt(confusedLeft) + "s";
     }
 }

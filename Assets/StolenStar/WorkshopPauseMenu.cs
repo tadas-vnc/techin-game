@@ -337,10 +337,10 @@ internal sealed partial class WorkshopTitleMenu
     // "Fallen Logs  ·  12-07  10:31"
     private static string Summary(Checkpoint save)
     {
-        if (save == null) return "Empty";
+        if (save == null) return Loc.T("Empty");
         string when = save.savedAt ?? "";
         if (when.Length > 5 && when[4] == '-') when = when.Substring(5); // drop the year
-        return $"{save.place ?? "Workshop"}  ·  {when}";
+        return $"{Loc.T(save.place ?? "Workshop")}  ·  {when}";
     }
 
     private void OpenSlots(bool saving, bool exitAfter = false)
@@ -477,14 +477,14 @@ internal sealed partial class WorkshopTitleMenu
     private IEnumerator ShowAutosaveBadge()
     {
         if (autosaveBadge == null) BuildAutosaveBadge();
-        autosaveText.text = "Saving...";
+        autosaveText.text = Loc.T("Saving...");
         float shown = 2.4f;
         for (float t = 0; t < shown; t += Time.unscaledDeltaTime)
         {
             float fadeIn = Mathf.Clamp01(t / .25f), fadeOut = Mathf.Clamp01((shown - t) / .45f);
             autosaveBadge.alpha = Mathf.Min(fadeIn, fadeOut);
             autosaveIcon.localRotation = Quaternion.Euler(0, 0, 45 + t * 220);
-            if (t > 1.1f) autosaveText.text = "Game saved";
+            if (t > 1.1f) autosaveText.text = Loc.T("Game saved");
             yield return null;
         }
         autosaveBadge.alpha = 0;

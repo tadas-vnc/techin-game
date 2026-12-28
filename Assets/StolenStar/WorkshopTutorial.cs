@@ -129,9 +129,9 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     {
         if (!Finished || Objective == null) return;
         var (label, text, value) = Objective();
-        instruction.text = text;
+        instruction.text = Loc.T(text);
         if (!objectiveReady) return; // still showing "TUTORIAL COMPLETE"
-        stepLabel.text = label;
+        stepLabel.text = Loc.T(label);
         progressTrack.gameObject.SetActive(value >= 0);
         progress = Mathf.Max(0, value);
         string key = label + "|" + text;
@@ -206,31 +206,31 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         foreach (Transform child in keyRow) Destroy(child.gameObject);
         caps.Clear();
         int index = (int)next + 1;
-        stepLabel.text = next == Step.Done ? "TUTORIAL COMPLETE" : $"TUTORIAL  ·  {index} / 5";
+        stepLabel.text = Loc.T(next == Step.Done ? "TUTORIAL COMPLETE" : $"TUTORIAL  ·  {index} / 5");
         switch (next)
         {
             case Step.Move:
-                instruction.text = "Use W A S D to move";
+                instruction.text = Loc.T("Use W A S D to move");
                 AddCap("W", Key.W, 44); AddCap("A", Key.A, 44); AddCap("S", Key.S, 44); AddCap("D", Key.D, 44);
                 break;
             case Step.Look:
-                instruction.text = "Move the mouse to look around";
+                instruction.text = Loc.T("Move the mouse to look around");
                 AddCap("MOUSE", Key.None, 96);
                 break;
             case Step.Jump:
-                instruction.text = "Press Space to jump";
+                instruction.text = Loc.T("Press Space to jump");
                 AddCap("SPACE", Key.Space, 150);
                 break;
             case Step.Sprint:
-                instruction.text = "Hold Shift while moving to sprint";
+                instruction.text = Loc.T("Hold Shift while moving to sprint");
                 AddCap("SHIFT", Key.LeftShift, 96); AddCap("W", Key.W, 44);
                 break;
             case Step.FindLetter:
-                instruction.text = "Read the note pinned to the door";
+                instruction.text = Loc.T("Read the note pinned to the door");
                 AddCap("E", Key.E, 44);
                 break;
             case Step.Done:
-                instruction.text = Objective != null ? Objective().text : "Go through the gate to find the first shard";
+                instruction.text = Loc.T(Objective != null ? Objective().text : "Go through the gate to find the first shard");
                 progress = shownProgress = 1;
                 progressTrack.gameObject.SetActive(false);
                 StartCoroutine(HandToObjective());
@@ -312,7 +312,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         dim.sprite = null;
         Stretch(dim.rectTransform, 0);
 
-        var texture = Resources.Load<Texture2D>("GrinchLetter");
+        var texture = Resources.Load<Texture2D>(Loc.Lithuanian ? "GrinchLetter_lt" : "GrinchLetter");
         letterPaper = Rect(rect, "Letter", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 18), new Vector2(1440, 900));
         var paper = letterPaper.gameObject.AddComponent<RawImage>();
         paper.texture = texture;
@@ -488,7 +488,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
 
         bool show = !LetterOpen && Time.timeScale > 0;
         prompt.gameObject.SetActive(show && offeredPrompt != null);
-        if (offeredPrompt != null) promptLabel.text = offeredPrompt;
+        if (offeredPrompt != null) promptLabel.text = Loc.T(offeredPrompt);
         marker.gameObject.SetActive(show && markerOffered);
         if (show && markerOffered) PlaceMarker();
         offeredPrompt = null;
@@ -524,7 +524,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         markerIcon.enabled = !offscreen;
         float bob = offscreen ? 0 : Mathf.Sin(Time.time * 2.6f) * 5f;
         marker.anchoredPosition = p / scale + new Vector2(0, bob);
-        markerLabel.text = $"{markerName}  ·  {Mathf.Max(1, Mathf.RoundToInt(distance))} m";
+        markerLabel.text = $"{Loc.T(markerName)}  ·  {Mathf.Max(1, Mathf.RoundToInt(distance))} m";
     }
 
     private IEnumerator Advance()
@@ -607,7 +607,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         var text = rect.gameObject.AddComponent<Text>();
         text.font = font;
         text.fontSize = size;
-        text.text = value;
+        text.text = Loc.T(value);
         text.color = color;
         text.alignment = anchor;
         text.raycastTarget = false;

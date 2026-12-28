@@ -664,8 +664,8 @@ internal sealed class NeedlewoodStage : MonoBehaviour
 
     private void Caption(string title, string detail, float hold)
     {
-        captionTitle.text = title;
-        captionDetail.text = detail;
+        captionTitle.text = Loc.T(title);
+        captionDetail.text = Loc.T(detail);
         if (captionRun != null) StopCoroutine(captionRun);
         captionRun = StartCoroutine(ShowCaption(hold));
     }
@@ -1134,7 +1134,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         yield return box.Say("And did you really think I'd make it EASY? Oh no. I brought a little something.");
         StartCoroutine(RaiseSack(1, .5f));
         grinch.Laugh(.8f);
-        yield return box.Say("COAL! A whole sack of it. Every lump I ever got in my stocking, and I kept them ALL.");
+        yield return box.Say("COAL! A whole sack of it. Somebody sent me coal once, instead of a present. Now it's YOUR turn.");
         yield return box.Say("Let's see how well you dodge in the dark, slowpoke!");
         yield return box.Close();
         StartCoroutine(Zoom(baseFov, .6f));
@@ -1180,7 +1180,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         yield return LookAt(grinch.transform.position + Vector3.up * 2f, .7f);
         yield return box.Say("GRRRR! Four! FOUR shards, you pesky little shard-snatcher!");
         yield return box.Say("You think you're winning? There are eight more out there, and the clock is ticking, slowpoke.");
-        yield return box.Say("...Fifty years ago I sat at a window all night. Listening for bells. Not one. Not one knock.");
+        yield return box.Say("...Fifty years ago I wrote somebody a letter. My very best handwriting. And what did I get back? A lump of coal and a shut door.");
         yield return box.Say("Go on, ask your jolly old man in the red coat. Ask him who he left out in the cold.");
         grinch.Laugh(1f);
         Play(laughClip, .8f, .92f);

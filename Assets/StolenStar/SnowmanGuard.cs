@@ -188,8 +188,8 @@ internal sealed class SnowmanGuard : MonoBehaviour
         tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0, 1);
         tag.rectTransform.pivot = new Vector2(0, .5f);
         tag.rectTransform.anchoredPosition = new Vector2(34, 2);
-        tag.rectTransform.sizeDelta = new Vector2(230, 46);
-        nameText = Label(tag.rectTransform, Name, 28, Cream, TextAnchor.MiddleCenter);
+        tag.rectTransform.sizeDelta = new Vector2(Mathf.Max(230, Loc.T(Name).Length * 19 + 60), 46);
+        nameText = Label(tag.rectTransform, Loc.T(Name), 28, Cream, TextAnchor.MiddleCenter);
         Stretch(nameText.rectTransform, 0);
 
         lineText = Label(brt, "", 30, Cream, TextAnchor.UpperLeft);
@@ -287,6 +287,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
     // Types a line out letter by letter. Pressing E skips to the end; pressing again moves on.
     private IEnumerator Say(string line, bool waitForKey = true)
     {
+        line = Loc.T(line);
         if (box.alpha < 1) yield return Fade(box, 1, .2f);
         lineText.text = "";
         hintText.text = "";
@@ -312,7 +313,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
             yield return null;
         }
         if (!waitForKey) yield break;
-        hintText.text = "E / click  >";
+        hintText.text = Loc.T("E / click  >");
         yield return null;
         while (!Advance())
         {
@@ -327,10 +328,10 @@ internal sealed class SnowmanGuard : MonoBehaviour
     private IEnumerator Choose(string[] options)
     {
         choosing = true;
-        for (int i = 0; i < 3; i++) optionText[i].text = (i + 1) + ".   " + options[i];
+        for (int i = 0; i < 3; i++) optionText[i].text = (i + 1) + ".   " + Loc.T(options[i]);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        hintText.text = "Pick an answer: 1 / 2 / 3, or click";
+        hintText.text = Loc.T("Pick an answer: 1 / 2 / 3, or click");
         hintText.color = Gold;
         yield return Fade(choices, 1, .2f);
         int hover = -1;

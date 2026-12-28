@@ -80,8 +80,8 @@ internal sealed class ScreenWipe : MonoBehaviour
     public IEnumerator Run(string heading, string detail, Color tint, Action<float> during, Action covered,
         float coverTime = .28f, float hold = .55f, float revealTime = .3f)
     {
-        title.text = heading;
-        subtitle.text = detail;
+        title.text = Loc.T(heading);
+        subtitle.text = Loc.T(detail);
         wipeImage.color = tint.a > 0 ? tint : Night;
         for (float t = 0; t < 1; t += Time.unscaledDeltaTime / coverTime)
         {

@@ -103,7 +103,7 @@ internal sealed class ShardCounter : MonoBehaviour
         text.rectTransform.SetParent(parent, false);
         text.font = font;
         text.fontSize = size;
-        text.text = value;
+        text.text = Loc.T(value);
         text.color = color;
         text.alignment = TextAnchor.MiddleLeft;
         text.horizontalOverflow = HorizontalWrapMode.Overflow;

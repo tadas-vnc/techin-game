@@ -104,7 +104,7 @@ internal static class StarOpening
         var text = caption.GetComponent<Text>();
         text.font = font;
         text.fontSize = 62;
-        text.text = "Next morning";
+        text.text = Loc.T("Next morning");
         text.alignment = TextAnchor.MiddleCenter;
         yield return new WaitForSecondsRealtime(2.1f);
         Object.Destroy(card);

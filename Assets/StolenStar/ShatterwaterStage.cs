@@ -711,8 +711,8 @@ internal sealed class ShatterwaterStage : MonoBehaviour
 
     private void Caption(string title, string detail, float hold)
     {
-        captionTitle.text = title;
-        captionDetail.text = detail;
+        captionTitle.text = Loc.T(title);
+        captionDetail.text = Loc.T(detail);
         if (captionRun != null) StopCoroutine(captionRun);
         captionRun = StartCoroutine(ShowCaption(hold));
     }

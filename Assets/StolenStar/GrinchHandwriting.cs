@@ -48,10 +48,23 @@ internal static class GrinchHandwriting
     public static void Line(RectTransform parent, Font font, string text, float y, int size, float shiftX, System.Random rng)
     {
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-        font.RequestCharactersInTexture(text, size);
-        float width = 0;
-        foreach (char c in text)
-            width += font.GetCharacterInfo(c, out var info, size) ? info.advance : size * .3f;
+        text = Loc.T(text);
+        float Measure()
+        {
+            font.RequestCharactersInTexture(text, size);
+            float w = 0;
+            foreach (char c in text)
+                w += font.GetCharacterInfo(c, out var info, size) ? info.advance : size * .3f;
+            return w;
+        }
+        float width = Measure();
+        // a translated line can run longer than the English one: shrink it to fit the paper
+        float room = parent.rect.width - 2 * Mathf.Abs(shiftX) - 60;
+        if (room > 0 && width > room)
+        {
+            size = Mathf.Max(8, Mathf.FloorToInt(size * room / width));
+            width = Measure();
+        }
         float x = -width / 2 + shiftX;
         float slope = R(-.025f, .025f);
         foreach (char c in text)

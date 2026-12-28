@@ -216,7 +216,7 @@ internal sealed class PenguinPost : MonoBehaviour
         float d = StageKit.Ground(PostE, (DockS + DockN) / 2);
         foreach (float z in new[] { DockS, DockN }) StageKit.Box(transform, "Side gate post", new Vector3(PostE, d + 1.3f, z), new Vector3(.2f, 2.8f, .2f), board);
         StageKit.Box(transform, "Side gate board", new Vector3(PostE, d + 2.55f, (DockS + DockN) / 2), new Vector3(.1f, .5f, 3.6f), Paint("Creek paint", new Color(.55f, .16f, .16f)));
-        StageKit.Sign(transform, font, "TINSEL CREEK  ·  G.'S PRESENTS  →", new Vector3(PostE - .07f, d + 2.55f, (DockS + DockN) / 2), Vector3.left, 3.5f, .45f, 30, StageKit.Cream);
+        StageKit.Sign(transform, font, "TINSEL CREEK  ·  G.'S PRESENTS", new Vector3(PostE - .07f, d + 2.55f, (DockS + DockN) / 2), Vector3.left, 3.5f, .45f, 30, StageKit.Cream);
 
         // the penguins' igloo
         var snow = Paint("Igloo snow", new Color(.93f, .96f, 1f));
@@ -728,7 +728,7 @@ internal sealed class PenguinPost : MonoBehaviour
         float share = Mathf.Clamp01((load - StopAt) / (LoadStart - StopAt));
         loadFill.rectTransform.sizeDelta = new Vector2(560 * share, 16);
         loadFill.color = Color.Lerp(StageKit.Bad, StageKit.Gold, share);
-        loadText.text = share > .6f ? "G.'S PRESENTS  ·  heavy..." : share > .3f ? "G.'S PRESENTS  ·  getting HEAVIER" : "G.'S PRESENTS  ·  SO HEAVY! HURRY!";
+        loadText.text = Loc.T(share > .6f ? "G.'S PRESENTS  ·  heavy..." : share > .3f ? "G.'S PRESENTS  ·  getting HEAVIER" : "G.'S PRESENTS  ·  SO HEAVY! HURRY!");
         if (held == null) return;
         float bob = walker.IsMoving ? Mathf.Sin(Time.time * 9f * Mathf.Max(load, .3f)) * .012f : 0;
         held.localPosition = new Vector3(0, -.86f - (1 - share) * .08f + bob, .78f);
@@ -960,7 +960,7 @@ internal sealed class PenguinPost : MonoBehaviour
         {
             yield return talk.Say("HALT! Nobody waddles past Penguin Post!");
             yield return talk.Say("G. flew us all the way up from the South Pole to guard his shiny rock. Know how many presents Santa ever brought the South Pole?");
-            yield return talk.Say("NONE. Not one, not in fifty years. G. says that was no accident.");
+            yield return talk.Say("NONE. Not one. G. says Santa's lists get mixed up... some folks get nothing at all, and some folks get COAL.");
             yield return talk.Say("He promised us presents for this job. Real ones, with bows! Then he dumped them across Tinsel Creek and said only a fool would go and fetch them.");
             yield return talk.Say("We're not fools. We're penguins. YOU fetch them: out the side gate, over the creek.");
             yield return talk.Say("And hurry back. G. wrapped them funny: the longer you carry them, the heavier they get. Dawdle and you'll never make it.");
@@ -989,7 +989,7 @@ internal sealed class PenguinPost : MonoBehaviour
         StageKit.Sound(this, "PresentPickup", .6f, .8f);
         foreach (var p in flock) p.flap = 1.5f;
         yield return talk.Say("PRESENTS! Real, actual presents! With BOWS!");
-        yield return talk.Say("Fifty years we've waited... Right, lads, let 'em through! The rock's all yours.");
+        yield return talk.Say("Our whole lives we've waited for one of these... Right, lads, let 'em through! The rock's all yours.");
         yield return talk.Close();
         GameProgress.Reach(Milestone.PresentsGiven, walker.transform.position, walker.transform.eulerAngles.y);
         yield return StepAside();

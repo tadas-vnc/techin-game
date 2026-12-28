@@ -329,8 +329,8 @@ internal sealed class AscentStage : MonoBehaviour
         GrinchHandwriting.Line(notePaper, hand, "isn't it? Coal is what you get when", 176, 46, 8, rng);
         GrinchHandwriting.Line(notePaper, hand, "you're forgotten... I mean, NAUGHTY.", 240, 46, -4, rng);
         GrinchHandwriting.Line(notePaper, hand, "Fifty years ago, on a night like this,", 324, 46, 6, rng);
-        GrinchHandwriting.Line(notePaper, hand, "somebody sat up by a window till dawn.", 388, 46, -8, rng);
-        GrinchHandwriting.Line(notePaper, hand, "Ask the old man why the bells never came.", 452, 44, 4, rng);
+        GrinchHandwriting.Line(notePaper, hand, "somebody's letter never got an answer.", 388, 46, -8, rng);
+        GrinchHandwriting.Line(notePaper, hand, "Ask the old man what he sent instead.", 452, 44, 4, rng);
         GrinchHandwriting.Line(notePaper, hand, "He remembers. Oh, he remembers.", 516, 46, -6, rng);
         GrinchHandwriting.Line(notePaper, hand, "Keep the coal.   - G.", 600, 58, 170, rng);
 
@@ -340,7 +340,7 @@ internal sealed class AscentStage : MonoBehaviour
         hint.rectTransform.sizeDelta = new Vector2(600, 40);
         hint.rectTransform.anchoredPosition = new Vector2(0, 52);
         hint.font = font;
-        hint.text = "E  /  Esc   close";
+        hint.text = Loc.T("E  /  Esc   close");
         hint.fontSize = 22;
         hint.color = new Color(.85f, .88f, .8f, .85f);
         hint.alignment = TextAnchor.MiddleCenter;

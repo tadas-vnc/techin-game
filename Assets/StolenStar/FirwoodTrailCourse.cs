@@ -224,7 +224,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         rect.sizeDelta = new Vector2(-110, height);
         var t = rect.gameObject.AddComponent<Text>();
         t.font = font;
-        t.text = text;
+        t.text = Loc.T(text);
         t.fontSize = size;
         t.fontStyle = style;
         t.color = Ink;

@@ -690,7 +690,7 @@ internal sealed class BatBurrow : MonoBehaviour
         label.rectTransform.sizeDelta = new Vector2(400, 26);
         label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.fontSize = 17;
-        label.text = "T O R C H";
+        label.text = Loc.T("T O R C H");
         label.color = new Color(1f, .85f, .62f, .9f);
         label.alignment = TextAnchor.MiddleCenter;
         label.raycastTarget = false;
@@ -754,8 +754,8 @@ internal sealed class BatBurrow : MonoBehaviour
 
     private void Caption(string title, string detail, float hold)
     {
-        captionTitle.text = title;
-        captionDetail.text = detail;
+        captionTitle.text = Loc.T(title);
+        captionDetail.text = Loc.T(detail);
         if (captionRun != null) StopCoroutine(captionRun);
         captionRun = StartCoroutine(ShowCaption(hold));
     }

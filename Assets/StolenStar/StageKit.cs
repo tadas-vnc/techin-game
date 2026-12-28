@@ -135,7 +135,7 @@ internal static class StageKit
         t.fontSize = size;
         t.color = color;
         t.alignment = TextAnchor.MiddleCenter;
-        t.text = text;
+        t.text = Loc.T(text);
         t.raycastTarget = false;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -185,7 +185,7 @@ internal static class StageKit
         t.fontSize = size;
         t.color = color;
         t.alignment = align;
-        t.text = text;
+        t.text = Loc.T(text);
         t.raycastTarget = false;
         t.supportRichText = true;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -266,8 +266,8 @@ internal sealed class StageCaption : MonoBehaviour
 
     public void Show(string heading, string line, float hold = 3.5f)
     {
-        title.text = heading;
-        detail.text = line;
+        title.text = Loc.T(heading);
+        detail.text = Loc.T(line);
         if (run != null) StopCoroutine(run);
         run = StartCoroutine(Showing(hold));
     }

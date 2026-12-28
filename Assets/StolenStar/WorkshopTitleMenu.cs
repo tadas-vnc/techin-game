@@ -161,6 +161,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         CreateAudio();
         CreateUI();
         SetSettingsOpen(false);
+        AfterShow();
     }
 
     private void CreateAudio()
@@ -290,8 +291,9 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         Label(settings, "Heading", "Settings", 0, 14, 640, 95, 70, Cream, serif);
         Rule(settings, 0, 116, 570);
         for (int i = 0; i < audioChannels.Length; i++)
-            AudioRow(settings, i, 150 + i * 122);
-        settingsBackButton = MenuButton(settings, "Back", 0, 552, 570, 64, false, () => SetSettingsOpen(false));
+            AudioRow(settings, i, 136 + i * 104);
+        LanguageRow(settings, 452);
+        settingsBackButton = MenuButton(settings, "Back", 0, 574, 570, 60, false, () => SetSettingsOpen(false));
     }
 
     private void AudioRow(RectTransform parent, int index, float y)
@@ -533,7 +535,13 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             fadeDuration = .13f
         };
         button.colors = colors;
-        var label = Label(rect, "Label", title, 25, 0, w - 50, h, fontSize, primary ? new Color(.10f, .14f, .17f) : Cream);
+        // the label sits in a clipped strip: a label too long for the button slides along it on hover (MenuMarquee)
+        var clip = At(rect, "Label Clip", 25, 0, w - 50, h);
+        clip.gameObject.AddComponent<RectMask2D>();
+        var label = Label(clip, "Label", title, 0, 0, w - 50, h, fontSize, primary ? new Color(.10f, .14f, .17f) : Cream);
+        var marquee = rect.gameObject.AddComponent<MenuMarquee>();
+        marquee.label = label;
+        marquee.clip = clip;
         button.onClick.AddListener(() => { if (!switching) { Click(); action(); } });
         if (title == "Load Game" && !HasSave())
             label.color = Muted;
@@ -546,7 +554,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         var label = At(parent, name, x, y, w, h).gameObject.AddComponent<Text>();
         label.font = font == null ? sans : font;
         label.fontSize = size;
-        label.text = text;
+        label.text = Loc.T(text);
         label.color = color;
         label.alignment = TextAnchor.MiddleLeft;
         label.lineSpacing = .89f;
