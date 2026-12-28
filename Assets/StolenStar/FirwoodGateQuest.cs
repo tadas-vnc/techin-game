@@ -111,7 +111,19 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             int shards = GameProgress.Shards;
             string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
             float share = shards / (float)GameProgress.ShardTotal;
-            if (GameProgress.Has(Milestone.FifthShard)) return (count, "The way on is still snowed in... for now", share);
+            if (GameProgress.Has(Milestone.MountainReached)) return (count, "The way up Icy Mountain is snowed in... for now", share);
+            if (GameProgress.Has(Milestone.EighthShard)) return (count, "Ride the old lift up to daylight", share);
+            if (GameProgress.Has(Milestone.StationReached))
+                return (count, Undertunnels.Instance != null && Undertunnels.Instance.AtLastStop ? "Take the star shard at the last stop" : "Ride G.'s Express to the end of the line", share);
+            if (GameProgress.Has(Milestone.PhotoFound)) return (count, "Follow the tunnel out of the hollow", share);
+            if (GameProgress.Has(Milestone.ClockFixed)) return (count, "See what's in the clock's drawer", share);
+            if (GameProgress.Has(Milestone.SeventhShard)) return (count, "Stop G.'s cursed clock at midnight", share);
+            if (GameProgress.Has(Milestone.HollowEntered)) return (count, "Sneak the shard out of Mumbles' lap", share);
+            if (GameProgress.Has(Milestone.SixthShard)) return (count, "Follow the frozen tunnel - mind the icicles", share);
+            if (GameProgress.Has(Milestone.GrottoLit)) return (count, "Take the star shard behind G.'s ice door", share);
+            if (GameProgress.Has(Milestone.GrottoEntered)) return (count, "Turn the crystal mirrors to lead the light to G.'s ice door", share);
+            if (GameProgress.Has(Milestone.TunnelsEntered)) return (count, "Follow G.'s old tunnels", share);
+            if (GameProgress.Has(Milestone.FifthShard)) return (count, "Climb down the hatch the shard was sitting on", share);
             if (GameProgress.Has(Milestone.PresentsGiven)) return (count, "Take the star shard from the penguins' pen", share);
             if (GameProgress.Has(Milestone.PostEntered))
                 return (count, PenguinPost.Instance != null && PenguinPost.Instance.Carrying
@@ -347,7 +359,7 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
         if (!control || !tutorial.Finished) return;
         if (gateOpen)
         {
-            if (walker.transform.position.x > -21f) tutorial.OfferMarker(TrailMark, "Firwood Trail");
+            if (walker.transform.position.x > -21f && !GameProgress.Has(Milestone.TunnelsEntered)) tutorial.OfferMarker(TrailMark, "Firwood Trail");
             return;
         }
         bool headForGate = FoundCount == FragmentCount || (FoundCount == 0 && !triedGate);

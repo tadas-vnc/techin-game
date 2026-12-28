@@ -61,7 +61,7 @@ internal sealed class PenguinPost : MonoBehaviour
     public static bool OnDock(Vector3 p) => p.x > PostE - .3f && p.x < DockTip + .3f && p.z > DockS - .2f && p.z < DockN + .2f && p.y > -3f && p.y < 25f;
     public static bool OverCreek(Vector3 p) => p.x > Creek.xMin - .3f && p.x < Creek.xMax + .3f && p.z > Creek.yMin - .3f && p.z < Creek.yMax + .3f && p.y > -3f && p.y < 25f;
     public static bool OnLedge(Vector3 p) => p.x > LedgeW - .3f && p.x < LedgeE + .3f && p.z > LedgeS - .3f && p.z < LedgeN + .3f && p.y > Water && p.y < 25f;
-    private static bool InPen(Vector3 p) => p.x > PenW - .2f && p.x < PenE + .2f && p.z > PostN - .3f && p.z < PenN + .2f && p.y > -3f && p.y < 25f;
+    public static bool InPen(Vector3 p) => p.x > PenW - .2f && p.x < PenE + .2f && p.z > PostN - .3f && p.z < PenN + .2f && p.y > -3f && p.y < 25f;
 
     // Anywhere round here that isn't one of those is off limits (a stale save, or a wild jump over a fence).
     private static bool Nearby(Vector3 p) => p.y > -3f && p.y < 25f &&
@@ -209,14 +209,14 @@ internal sealed class PenguinPost : MonoBehaviour
         float g = StageKit.Ground(GapXZ.x, PostN);
         var board = Paint("Post sign", new Color(.42f, .26f, .14f));
         foreach (float x in new[] { GapW, GapE }) StageKit.Box(transform, "Gap post", new Vector3(x, g + 1.3f, PostN), new Vector3(.2f, 2.8f, .2f), board);
-        StageKit.Box(transform, "Gap board", new Vector3(GapXZ.x, g + 2.55f, PostN), new Vector3(4.4f, .5f, .1f), Paint("Post paint", new Color(.2f, .35f, .55f)));
-        StageKit.Sign(transform, font, "PENGUIN POST  ·  NO PRESENTS, NO PASSAGE", new Vector3(GapXZ.x, g + 2.55f, PostN - .07f), Vector3.back, 4.3f, .45f, 30, StageKit.Cream);
+        StageKit.Box(transform, "Gap board", new Vector3(GapXZ.x, g + 2.55f, PostN - .15f), new Vector3(4.6f, .5f, .1f), Paint("Post paint", new Color(.2f, .35f, .55f)));
+        StageKit.Sign(transform, font, "PENGUIN POST  ·  NO PRESENTS, NO PASSAGE", new Vector3(GapXZ.x, g + 2.55f, PostN - .22f), Vector3.back, 4.3f, .45f, 30, StageKit.Cream);
 
         // the side gate out to the creek, with its own board
         float d = StageKit.Ground(PostE, (DockS + DockN) / 2);
         foreach (float z in new[] { DockS, DockN }) StageKit.Box(transform, "Side gate post", new Vector3(PostE, d + 1.3f, z), new Vector3(.2f, 2.8f, .2f), board);
-        StageKit.Box(transform, "Side gate board", new Vector3(PostE, d + 2.55f, (DockS + DockN) / 2), new Vector3(.1f, .5f, 3.6f), Paint("Creek paint", new Color(.55f, .16f, .16f)));
-        StageKit.Sign(transform, font, "TINSEL CREEK  ·  G.'S PRESENTS", new Vector3(PostE - .07f, d + 2.55f, (DockS + DockN) / 2), Vector3.left, 3.5f, .45f, 30, StageKit.Cream);
+        StageKit.Box(transform, "Side gate board", new Vector3(PostE - .15f, d + 2.55f, (DockS + DockN) / 2), new Vector3(.1f, .5f, 3.8f), Paint("Creek paint", new Color(.55f, .16f, .16f)));
+        StageKit.Sign(transform, font, "TINSEL CREEK  ·  G.'S PRESENTS", new Vector3(PostE - .22f, d + 2.55f, (DockS + DockN) / 2), Vector3.left, 3.5f, .45f, 30, StageKit.Cream);
 
         // the penguins' igloo
         var snow = Paint("Igloo snow", new Color(.93f, .96f, 1f));
@@ -449,7 +449,7 @@ internal sealed class PenguinPost : MonoBehaviour
 
         // G.'s sign behind it
         var board = Paint("Stash sign", new Color(.16f, .3f, .14f));
-        foreach (float z in new[] { 92.2f, 95.4f }) StageKit.Box(transform, "Stash sign post", new Vector3(-31.1f, LedgeTop + .9f, z), new Vector3(.14f, 1.8f, .14f), crib);
+        foreach (float z in new[] { 92.2f, 95.4f }) StageKit.Box(transform, "Stash sign post", new Vector3(-30.98f, LedgeTop + .9f, z), new Vector3(.14f, 1.8f, .14f), crib);
         StageKit.Box(transform, "Stash sign board", new Vector3(-31.1f, LedgeTop + 1.45f, 93.8f), new Vector3(.08f, .7f, 3.4f), board);
         StageKit.Sign(transform, font, "G.'S PRESENTS.\nHEAVY, AREN'T THEY?   - G.", new Vector3(-31.15f - .03f, LedgeTop + 1.45f, 93.8f), Vector3.left, 3.3f, .7f, 26, new Color(.75f, .95f, .55f));
 
@@ -1075,6 +1075,19 @@ internal sealed class PenguinPost : MonoBehaviour
         foreach (var p in flock) p.flap = 1.5f;
         StageKit.Sound(this, "PenguinHappy", .6f);
         caption.Show("THE FIFTH SHARD!", "Five of twelve. Behind you, the penguins are already tearing the paper off.", 4.5f);
+        // the way on: G.'s hatch, which the shard was sitting on all along
+        if (Undertunnels.Instance != null)
+        {
+            yield return Undertunnels.Instance.LookAtHatch();
+            yield return Undertunnels.Instance.OpenHatch();
+        }
+        yield return new WaitForSeconds(1.2f);
+        yield return Face();
+        StageKit.Sound(this, "Penguins", .5f);
+        yield return talk.Say("Well, flap me! That's G.'s old hatch! So THAT'S how he keeps popping up round here. We've been standing guard over his front door!");
+        yield return talk.Say("Tunnels, he says. All the way under the snow to his mountain. Dark as a fish's tummy down there. Mind how you go!");
+        yield return talk.Close();
+        if (Undertunnels.Instance != null) yield return Undertunnels.Instance.LookAtHatch();
         walker.enabled = true;
         Busy = false;
         scene = null;

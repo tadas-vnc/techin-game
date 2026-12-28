@@ -790,7 +790,8 @@ internal sealed class ShatterwaterStage : MonoBehaviour
     {
         if (walker == null || Time.timeScale == 0) return;
         Vector3 p = walker.transform.position;
-        bool near = Inside(p.x, p.z) > -10f && p.z < ShoreZ; // (quiet once you're up in the glade)
+        bool near = Inside(p.x, p.z) > -10f && p.z < ShoreZ && p.y > -6f; // (not down in G.'s tunnels, which run right under the lake)
+        // (quiet once you're up in the glade)
         if (lapping.clip != null)
         {
             float want = near && !GameProgress.Restoring ? .45f * WorkshopTitleMenu.SfxVolume : 0;

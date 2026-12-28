@@ -95,6 +95,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private ShatterwaterStage shatterwater;
     private TwinkleGlade glade;
     private PenguinPost penguinPost;
+    private Undertunnels undertunnels;
     private ShardCounter shardCounter;
     private bool switching;
     private bool playing;
@@ -206,7 +207,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private bool Underground()
     {
         if (!playing || walker == null) return false;
-        return IcicleCaveStage.PlayerInCave || BatBurrow.InTunnel(walker.transform.position);
+        return IcicleCaveStage.PlayerInCave || BatBurrow.InTunnel(walker.transform.position) || Undertunnels.PlayerInside;
     }
 
     private void StartGameplayMusic()
@@ -384,7 +385,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         SyncGameplayMusic();
         var sfx = audioChannels[2];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Undertunnels.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -485,6 +486,10 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             penguinPost = PenguinPost.Begin(walker, gameCamera, serif, tutorial);
         else
             penguinPost.Restore();
+        if (undertunnels == null)
+            undertunnels = Undertunnels.Begin(walker, gameCamera, serif, tutorial);
+        else
+            undertunnels.Restore();
         if (shardCounter == null)
             shardCounter = ShardCounter.Create(serif, sans);
         else

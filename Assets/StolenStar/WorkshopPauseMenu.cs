@@ -9,7 +9,7 @@ internal sealed partial class WorkshopTitleMenu
 {
     private const int SlotCount = 3;
     private const int AutosaveCount = 3; // the last three autosaves, newest first
-    private const int SaveVersion = 4; // 4: Batwing Burrow's two milestones went in after FakeShard
+    private const int SaveVersion = 5; // 4: Batwing Burrow's two milestones went in after FakeShard; 5: the cursed clock's two after SeventhShard
     private WorkshopWalker walker;
     private RectTransform dialog;
     private bool pauseHome;
@@ -320,6 +320,7 @@ internal sealed partial class WorkshopTitleMenu
             if (save == null || save.version < 1 || save.version > SaveVersion) return null;
             if (save.version < 3) save.milestone = (int)(save.gateOpen ? Milestone.GateOpen : Milestone.None);
             if (save.version < 4 && save.milestone > (int)Milestone.FakeShard) save.milestone += 2; // already past the burrow
+            if (save.version < 5 && save.milestone > (int)Milestone.SeventhShard) save.milestone += 2; // already past the clock
             return save;
         }
         catch (ArgumentException) { return null; }

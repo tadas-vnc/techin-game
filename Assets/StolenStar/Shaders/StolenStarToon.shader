@@ -18,6 +18,7 @@ Shader "Stolen Star/Toon"
         _Spec ("Spec", Range(0, 1)) = 0
         [HDR] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
         _MainLightScale ("Main Light Scale (0 = only point lights reach it)", Range(0, 1)) = 1
+        _DepthFade ("Fade To Black By Vertex Red (bottomless pits)", Range(0, 1)) = 0
 
         [Header(Outline)]
         _OutlineColor ("Outline Color", Color) = (0.392, 0.298, 0.255, 1)
@@ -45,6 +46,7 @@ Shader "Stolen Star/Toon"
             half _Spec;
             half4 _EmissionColor;
             half _MainLightScale;
+            half _DepthFade;
             half4 _OutlineColor;
             float _OutlineWidth;
             float _OutlineFadeStart;
@@ -96,6 +98,7 @@ Shader "Stolen Star/Toon"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR; // r: how far down a pit (0 at its rim, 1 where it's gone black); only read with _DepthFade
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -106,6 +109,7 @@ Shader "Stolen Star/Toon"
                 float3 positionWS : TEXCOORD1;
                 float3 normalWS : TEXCOORD2;
                 float fogFactor : TEXCOORD3;
+                float down : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -119,6 +123,7 @@ Shader "Stolen Star/Toon"
                 output.positionWS = positions.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.down = input.color.r;
                 output.fogFactor = ComputeFogFactor(positions.positionCS.z);
                 return output;
             }
@@ -189,7 +194,8 @@ Shader "Stolen Star/Toon"
 
                 color += _EmissionColor.rgb;
                 color = MixFog(color, input.fogFactor);
-                return half4(color, 1);
+                half left = 1.0h - saturate(input.down) * _DepthFade; // (into the dark, whatever light reaches it)
+                return half4(color * left * left, 1);
             }
             ENDHLSL
         }
@@ -214,6 +220,7 @@ Shader "Stolen Star/Toon"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float3 smoothNormalOS : TEXCOORD3;
+                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -221,6 +228,7 @@ Shader "Stolen Star/Toon"
             {
                 float4 positionCS : SV_POSITION;
                 float fogFactor : TEXCOORD0;
+                float down : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -255,13 +263,15 @@ Shader "Stolen Star/Toon"
 
                 output.positionCS = pixels > 0.01 ? positionCS : float4(0, 0, -2, 1);
                 output.fogFactor = ComputeFogFactor(positionCS.z);
+                output.down = input.color.r;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 half3 color = MixFog(_OutlineColor.rgb, input.fogFactor);
-                return half4(color, 1);
+                half left = 1.0h - saturate(input.down) * _DepthFade;
+                return half4(color * left * left, 1);
             }
             ENDHLSL
         }

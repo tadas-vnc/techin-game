@@ -283,7 +283,7 @@ internal sealed class StageCaption : MonoBehaviour
     {
         for (float t = group.alpha; t < 1; t += Time.unscaledDeltaTime / .25f) { group.alpha = t; yield return null; }
         group.alpha = 1;
-        yield return new WaitForSeconds(hold);
+        for (float t = 0; t < hold; t += Time.timeScale > 0 ? Time.unscaledDeltaTime : 0) yield return null; // (real time: it reads the same in the sped-up hollow)
         for (float t = 1; t > 0; t -= Time.unscaledDeltaTime / .5f) { group.alpha = t; yield return null; }
         group.alpha = 0;
         run = null;

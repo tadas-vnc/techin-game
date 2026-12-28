@@ -31,6 +31,8 @@ internal sealed class IcicleField
     private int lastShake = -1, lastSmash = -1;
 
     public ParticleSystem Shatter { get; }
+    // Raised whenever an icicle smashes, where (Snore Hollow listens: it wakes the yeti).
+    public event System.Action<Vector3> Smashed;
     private readonly ParticleSystem frostFx;
 
     public IcicleField(Transform host, Material puff)
@@ -150,6 +152,7 @@ internal sealed class IcicleField
         if (clip != null) ice.sound.PlayOneShot(clip, .95f * WorkshopTitleMenu.SfxVolume);
         Shatter.transform.position = at + Vector3.up * .05f;
         Shatter.Emit(38);
+        Smashed?.Invoke(at);
     }
 
     // First solid surface straight down (ignoring the player).

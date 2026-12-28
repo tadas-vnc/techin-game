@@ -465,7 +465,7 @@ internal sealed class FrozenLakeStage : MonoBehaviour
         if (GameProgress.Has(Milestone.FirstShard) && p.x < CrossedX)
             GameProgress.Reach(Milestone.LakeCrossed, Grounded(FarShore), Yaw);
 
-        if (p.x > -89.5f || p.x < -127.5f) return; // not out on the lake
+        if (p.x > -89.5f || p.x < -127.5f || p.y < -15f) return; // not out on the lake (or deep under it, in G.'s tunnels)
         if (p.y < IceTop - .35f) { StartCoroutine(GoUnder(false)); return; }
         if (Physics.Raycast(p + Vector3.up * .3f, Vector3.down, out var hit, .5f, ~0, QueryTriggerInteraction.Ignore)
             && hit.collider == ice && DistanceToRoute(p) > SafeHalfWidth)
