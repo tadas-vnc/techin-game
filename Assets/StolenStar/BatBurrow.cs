@@ -724,7 +724,7 @@ internal sealed class BatBurrow : MonoBehaviour
     {
         var t = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
         t.rectTransform.SetParent(parent, false);
-        t.rectTransform.sizeDelta = new Vector2(1300, size * 1.6f);
+        t.rectTransform.sizeDelta = new Vector2(1140, size * 1.6f);
         t.rectTransform.anchoredPosition = pos;
         t.font = font;
         t.fontSize = size;
@@ -734,7 +734,7 @@ internal sealed class BatBurrow : MonoBehaviour
         var o = t.gameObject.AddComponent<Outline>();
         o.effectColor = new Color(.1f, .04f, .02f, .85f);
         o.effectDistance = new Vector2(2, -2);
-        return t;
+        return TextFit.Shrink(t);
     }
 
     // G.'s note, nailed to the wall across from the torch.

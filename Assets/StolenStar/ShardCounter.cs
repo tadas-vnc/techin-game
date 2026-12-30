@@ -62,7 +62,7 @@ internal sealed class ShardCounter : MonoBehaviour
         label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0, .5f);
         label.rectTransform.pivot = new Vector2(0, .5f);
         label.rectTransform.anchoredPosition = new Vector2(74, 15);
-        label.rectTransform.sizeDelta = new Vector2(120, 16);
+        label.rectTransform.sizeDelta = new Vector2(112, 16);
         count = Txt(panel, "Count", "", serif, 30, Cream);
         count.rectTransform.anchorMin = count.rectTransform.anchorMax = new Vector2(0, .5f);
         count.rectTransform.pivot = new Vector2(0, .5f);
@@ -109,7 +109,7 @@ internal sealed class ShardCounter : MonoBehaviour
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Overflow;
         text.raycastTarget = false;
-        return text;
+        return TextFit.Shrink(text);
     }
 
     private void OnProgress() => Sync(!GameProgress.Restoring);

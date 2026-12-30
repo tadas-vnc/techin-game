@@ -649,7 +649,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
     {
         var t = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
         t.rectTransform.SetParent(parent, false);
-        t.rectTransform.sizeDelta = new Vector2(1460, size * 1.6f);
+        t.rectTransform.sizeDelta = new Vector2(1440, size * 1.6f);
         t.rectTransform.anchoredPosition = pos;
         t.font = font;
         t.fontSize = size;
@@ -659,7 +659,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         var o = t.gameObject.AddComponent<Outline>();
         o.effectColor = new Color(.02f, .06f, .03f, .85f);
         o.effectDistance = new Vector2(2, -2);
-        return t;
+        return TextFit.Shrink(t);
     }
 
     private void Caption(string title, string detail, float hold)

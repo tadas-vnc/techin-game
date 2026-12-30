@@ -232,6 +232,7 @@ internal sealed class FirwoodTrailCourse : MonoBehaviour
         t.horizontalOverflow = HorizontalWrapMode.Overflow;
         t.verticalOverflow = VerticalWrapMode.Overflow;
         t.raycastTarget = false;
+        TextFit.Shrink(t);
     }
 
     // ---------- per frame ----------

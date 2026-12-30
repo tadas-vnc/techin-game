@@ -306,7 +306,9 @@ internal sealed partial class Undertunnels
 
     // A save made on the far side of something that should still be shut (from before it was there).
     private static bool PastShutGate(float s) =>
-        s > IceWallS - .6f && !GameProgress.Has(Milestone.SixthShard) || s > ExitGateS - .6f && !GameProgress.Has(Milestone.PhotoFound);
+        s > IceWallS - .6f && !GameProgress.Has(Milestone.SixthShard) || s > ExitGateS - .6f && !GameProgress.Has(Milestone.PhotoFound) ||
+        // (the chase starts over from the platform, and once it's done the tunnel has fallen in)
+        s > ChaseFrom - 6 && !GameProgress.Has(Milestone.EighthShard) || s > RideTo && s < ChaseTo && GameProgress.Has(Milestone.EighthShard);
 
     private void SetDrawer(float open) => clockDrawer.position = drawerShut + clock.forward * (.36f * open);
 

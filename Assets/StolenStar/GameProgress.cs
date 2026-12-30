@@ -43,8 +43,9 @@ internal enum Milestone
     ClockFixed = 35,     // stopped G.'s cursed alarm clock at midnight (it made the hollow run at double speed)
     PhotoFound = 36,     // found the fifty-year-old photo of G. and Santa in its drawer: the hollow's gate opened
     StationReached = 37, // reached the station of G.'s Express, the old mine line
-    EighthShard = 38,    // rode the line to the last stop and took the shard there
-    MountainReached = 39, // rode the old lift up to daylight, at the foot of Icy Mountain
+    ShardStolen = 38,    // reached for the shard at the last stop, and a shadow snatched it: after him!
+    EighthShard = 39,    // caught the thief (one of Santa's own elves) and took the shard back
+    MountainReached = 40, // rode the old lift up to daylight, at the foot of Icy Mountain
 }
 
 internal static class GameProgress
@@ -70,16 +71,19 @@ internal static class GameProgress
 
     private const string FurthestKey = "StolenStar.FurthestMilestone";
 
-    private const string FurthestOrderKey = "StolenStar.FurthestOrder"; // 1: the clock's two milestones went in after SeventhShard
+    private const string FurthestOrderKey = "StolenStar.FurthestOrder"; // 1: the clock's two milestones went in after SeventhShard; 2: ShardStolen went in after StationReached
 
     public static Milestone Furthest
     {
         get
         {
             int f = PlayerPrefs.GetInt(FurthestKey, 0);
-            if (PlayerPrefs.GetInt(FurthestOrderKey, 0) >= 1) return (Milestone)f;
-            if (f > (int)Milestone.SeventhShard) PlayerPrefs.SetInt(FurthestKey, f += 2);
-            PlayerPrefs.SetInt(FurthestOrderKey, 1);
+            int order = PlayerPrefs.GetInt(FurthestOrderKey, 0);
+            if (order >= 2) return (Milestone)f;
+            if (order < 1 && f > (int)Milestone.SeventhShard) f += 2;
+            if (f > (int)Milestone.StationReached) f += 1;
+            PlayerPrefs.SetInt(FurthestKey, f);
+            PlayerPrefs.SetInt(FurthestOrderKey, 2);
             return (Milestone)f;
         }
     }
@@ -126,6 +130,7 @@ internal static class GameProgress
         new("Crystal Grotto", Milestone.GrottoEntered, Undertunnels.Spawn(Milestone.GrottoEntered), Undertunnels.SpawnYaw(Milestone.GrottoEntered), "Turn the crystal mirrors to lead the light to G.'s ice door."),
         new("Snore Hollow", Milestone.HollowEntered, Undertunnels.Spawn(Milestone.HollowEntered), Undertunnels.SpawnYaw(Milestone.HollowEntered), "Sneak the shard out of a sleeping yeti's lap - at double speed."),
         new("G.'s Express", Milestone.StationReached, Undertunnels.Spawn(Milestone.StationReached), Undertunnels.SpawnYaw(Milestone.StationReached), "Ride G.'s old mine cart to the foot of Icy Mountain."),
+        new("The Thief", Milestone.ShardStolen, Undertunnels.Spawn(Milestone.ShardStolen), Undertunnels.SpawnYaw(Milestone.ShardStolen), "Chase the shadow that stole the eighth shard."),
     };
 
     public static void Restore(Milestone m)
@@ -186,7 +191,8 @@ internal static class GameProgress
         Milestone.ClockFixed => "G.'s Cursed Clock",
         Milestone.PhotoFound => "G.'s Cursed Clock",
         Milestone.StationReached => "G.'s Express",
-        Milestone.EighthShard => "Last Stop",
+        Milestone.ShardStolen => "Last Stop",
+        Milestone.EighthShard => "The Old Lift",
         Milestone.MountainReached => "Foot of Icy Mountain",
         _ => "Workshop",
     };

@@ -191,6 +191,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
         tag.rectTransform.sizeDelta = new Vector2(Mathf.Max(230, Loc.T(Name).Length * 19 + 60), 46);
         nameText = Label(tag.rectTransform, Loc.T(Name), 28, Cream, TextAnchor.MiddleCenter);
         Stretch(nameText.rectTransform, 0);
+        TextFit.Hug(nameText, tag.rectTransform, 60);
 
         lineText = Label(brt, "", 30, Cream, TextAnchor.UpperLeft);
         lineText.rectTransform.anchorMin = Vector2.zero;
@@ -229,6 +230,8 @@ internal sealed class SnowmanGuard : MonoBehaviour
             var t = Label(o.rectTransform, "", 28, Cream, TextAnchor.MiddleLeft);
             Stretch(t.rectTransform, 0);
             t.rectTransform.offsetMin = new Vector2(26, 0);
+            t.rectTransform.offsetMax = new Vector2(-26, 0);
+            TextFit.Shrink(t);
             optionBack.Add(o);
             optionText.Add(t);
         }
@@ -289,7 +292,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
     {
         line = Loc.T(line);
         if (box.alpha < 1) yield return Fade(box, 1, .2f);
-        lineText.text = "";
+        TextFit.Prepare(lineText, line, 30);
         hintText.text = "";
         yield return null; // (the key that opened this line doesn't also skip it)
         float shown = 0;

@@ -113,6 +113,7 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             float share = shards / (float)GameProgress.ShardTotal;
             if (GameProgress.Has(Milestone.MountainReached)) return (count, "The way up Icy Mountain is snowed in... for now", share);
             if (GameProgress.Has(Milestone.EighthShard)) return (count, "Ride the old lift up to daylight", share);
+            if (GameProgress.Has(Milestone.ShardStolen)) return (count, "Catch the thief!", share);
             if (GameProgress.Has(Milestone.StationReached))
                 return (count, Undertunnels.Instance != null && Undertunnels.Instance.AtLastStop ? "Take the star shard at the last stop" : "Ride G.'s Express to the end of the line", share);
             if (GameProgress.Has(Milestone.PhotoFound)) return (count, "Follow the tunnel out of the hollow", share);

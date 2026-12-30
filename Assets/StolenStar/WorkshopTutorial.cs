@@ -185,9 +185,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         keyRow = Rect(panel, "Keys", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -30), new Vector2(210, 46));
         keyRow.pivot = new Vector2(1, 1);
 
-        instruction.resizeTextForBestFit = true;
-        instruction.resizeTextMinSize = 20;
-        instruction.resizeTextMaxSize = 30;
+        TextFit.Shrink(instruction);
 
         var track = progressTrack = Img(panel, "Progress Track", new Color(.31f, .39f, .45f, .9f));
         Place(track.rectTransform, 24, 98, 672, 12);
@@ -253,6 +251,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         rect.anchoredPosition = Vector2.zero;
         var text = Txt(rect, "Label", label, sans, label.Length > 1 ? 15 : 20, Cream, TextAnchor.MiddleCenter);
         Stretch(text.rectTransform, 0);
+        TextFit.Shrink(text);
         caps.Add((cap, key));
     }
 
@@ -273,6 +272,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         pill.rectTransform.anchoredPosition = new Vector2(0, 62);
         markerLabel = Txt(pill.rectTransform, "Distance", "", sans, 17, Cream, TextAnchor.MiddleCenter);
         Stretch(markerLabel.rectTransform, 0);
+        TextFit.Hug(markerLabel, pill.rectTransform, 24);
         markerArrow = Img(marker, "Arrow", Gold);
         markerArrow.sprite = CreateArrowSprite();
         markerArrow.type = Image.Type.Simple;
@@ -293,6 +293,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         Stretch(capText.rectTransform, 0);
         var label = promptLabel = Txt(prompt, "Label", "Read the letter", serif, 26, Cream, TextAnchor.MiddleLeft);
         Place(label.rectTransform, 64, 0, 260, 56);
+        TextFit.Hug(label, prompt, 64 + 22);
         prompt.gameObject.SetActive(false);
     }
 

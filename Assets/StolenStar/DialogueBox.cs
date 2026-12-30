@@ -98,6 +98,7 @@ internal sealed class DialogueBox : MonoBehaviour
         tag.rectTransform.sizeDelta = new Vector2(Mathf.Max(230, speaker.Length * 19 + 60), 46);
         var nameText = Label(tag.rectTransform, speaker, 28, Cream, TextAnchor.MiddleCenter);
         Stretch(nameText.rectTransform, 0);
+        TextFit.Hug(nameText, tag.rectTransform, 60);
 
         lineText = Label(brt, "", 30, Cream, TextAnchor.UpperLeft);
         lineText.rectTransform.anchorMin = Vector2.zero;
@@ -178,7 +179,7 @@ internal sealed class DialogueBox : MonoBehaviour
     {
         line = Loc.T(line);
         if (box.alpha < 1) yield return Fade(1, .2f);
-        lineText.text = "";
+        TextFit.Prepare(lineText, line, 30);
         hintText.text = "";
         yield return null; // (the key that opened this line doesn't also skip it)
         float shown = 0;

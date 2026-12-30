@@ -9,7 +9,7 @@ internal sealed partial class WorkshopTitleMenu
 {
     private const int SlotCount = 3;
     private const int AutosaveCount = 3; // the last three autosaves, newest first
-    private const int SaveVersion = 5; // 4: Batwing Burrow's two milestones went in after FakeShard; 5: the cursed clock's two after SeventhShard
+    private const int SaveVersion = 6; // 4: Batwing Burrow's two milestones went in after FakeShard; 5: the cursed clock's two after SeventhShard; 6: ShardStolen after StationReached
     private WorkshopWalker walker;
     private RectTransform dialog;
     private bool pauseHome;
@@ -164,10 +164,13 @@ internal sealed partial class WorkshopTitleMenu
             open ? new Color(.10f, .14f, .17f) : Muted, serif);
         number.alignment = TextAnchor.MiddleCenter;
 
-        var title = Label(rect, "Name", open ? stage.name : "Locked", 80, 12, 330, 32, 26, open ? Cream : Muted, serif);
-        var line = Label(rect, "Blurb", open ? stage.blurb : "Reach this stage in a game to unlock it.", 81, 46, 410, 24, 16,
+        var title = Label(rect, "Name", open ? stage.name : "Locked", 80, 8, 330, 32, 26, open ? Cream : Muted, serif);
+        var line = Label(rect, "Blurb", open ? stage.blurb : "Reach this stage in a game to unlock it.", 81, 40, 410, 36, 16, // (room for two lines)
+           
             open ? Muted : new Color(Muted.r, Muted.g, Muted.b, .6f));
         line.horizontalOverflow = HorizontalWrapMode.Wrap;
+        TextFit.Shrink(title);
+        TextFit.Shrink(line);
         if (latest && index > 0)
         {
             var tag = Label(rect, "Latest", "FURTHEST", 0, 14, 98, 22, 13, Gold);
@@ -244,7 +247,7 @@ internal sealed partial class WorkshopTitleMenu
         ClearDialog();
         dialog = Panel((RectTransform)menuCanvas.transform, heading, 590, 694);
         PanelBacking(dialog, new Color(.04f, .063f, .10f, .98f));
-        Label(dialog, "Heading", heading, 0, 24, 555, 85, 52, Cream, serif);
+        TextFit.Shrink(Label(dialog, "Heading", heading, 0, 24, 530, 85, 52, Cream, serif));
         Rule(dialog, 0, 128, 530);
     }
 
@@ -321,6 +324,7 @@ internal sealed partial class WorkshopTitleMenu
             if (save.version < 3) save.milestone = (int)(save.gateOpen ? Milestone.GateOpen : Milestone.None);
             if (save.version < 4 && save.milestone > (int)Milestone.FakeShard) save.milestone += 2; // already past the burrow
             if (save.version < 5 && save.milestone > (int)Milestone.SeventhShard) save.milestone += 2; // already past the clock
+            if (save.version < 6 && save.milestone > (int)Milestone.StationReached) save.milestone += 1; // already past the thief
             return save;
         }
         catch (ArgumentException) { return null; }
@@ -473,6 +477,7 @@ internal sealed partial class WorkshopTitleMenu
         icon.color = Gold;
         icon.raycastTarget = false;
         autosaveText = Label(box, "Text", "Saving...", 56, 0, 170, 52, 21, Cream);
+        TextFit.Hug(autosaveText, box, 56 + 20);
     }
 
     private IEnumerator ShowAutosaveBadge()

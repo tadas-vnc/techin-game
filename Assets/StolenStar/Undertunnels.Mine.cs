@@ -12,11 +12,11 @@ using UnityEngine.UI;
 //   low beams - DON'T jump under them,
 //   coal chutes that dump onto the line every few seconds - time it with W / S,
 //   two junctions - A / D sets the points; one way goes on, the other way the bridge is out (or the roof's in).
-// Any of it goes wrong and it's back to the station, cart and all. At the last stop: the eighth shard, and an old
-// lift up through the rock to daylight beside the mountain.
+// Any of it goes wrong and it's back to the station, cart and all. At the last stop: the eighth shard (or so you'd
+// think: Undertunnels.Chase.cs), and past that an old lift up through the rock to daylight beside the mountain.
 internal sealed partial class Undertunnels
 {
-    private const float CartHome = 236f, LastStop = 527.4f, LiftS = 543.4f;
+    private const float CartHome = 236f, LastStop = 527.4f, LiftS = 937.4f;
     private const float Gauge = .84f, RailTop = .1f;
     private const float RideSpeed = 7.5f, FastSpeed = 10.5f, SlowSpeed = 4.4f;
 
@@ -330,11 +330,12 @@ internal sealed partial class Undertunnels
         StageKit.Box(transform, "Crate", crateAt + Vector3.up * 1.15f + Right(535) * .05f, new Vector3(.7f, .7f, .7f), crate, YawAt(535) - 6, true);
         shardMine = StarShard.Create(transform, "Star shard 8", crateAt + Vector3.up * 2.05f, puff);
         HangSign(530.5f, 0, "LAST STOP.\nNobody ever came to visit.   - G.", new Color(.75f, .95f, .55f), new Color(.1f, .2f, .08f));
-        liftCage = BuildCage(At(LiftS, 0), YawAt(LiftS) + 180f, "Lift cage");
+        liftCage = GrinchLift.Create(transform, "Lift cage", At(LiftS, 0), YawAt(LiftS) + 180f, true, m =>
+            m.name.StartsWith("Lift glow") ? Glowing("Lift lamp", new Color(1f, .8f, .45f), new Color(1.5f, 1f, .45f)) : Paint(m.name, m.GetColor("_BaseColor"), .12f)).transform;
         var shaft = Paint("Lift shaft", new Color(.03f, .03f, .04f), 0, -1, false);
         StageKit.Prim(PrimitiveType.Cylinder, transform, "Lift shaft", At(LiftS, 0, Height(LiftS) - .1f), new Vector3(2.4f, .05f, 2.4f), shaft, Quaternion.identity);
         var cable = Paint("Cable", new Color(.2f, .2f, .22f));
-        StageKit.Box(liftCage, "Cable", At(LiftS, 0, 3.8f), new Vector3(.05f, 2.6f, .05f), cable);
+        StageKit.Box(liftCage, "Cable", At(LiftS, 0, 4.4f), new Vector3(.05f, 2.6f, .05f), cable);
         HangSign(LiftS - 2.2f, 0, "LIFT  ·  UP TO DAYLIGHT", new Color(.75f, .95f, .55f), new Color(.1f, .2f, .08f));
 
         BuildCart();
@@ -763,11 +764,7 @@ internal sealed partial class Undertunnels
     {
         if (!GameProgress.Has(Milestone.EighthShard))
         {
-            tutorial?.OfferMarker(shardMine.Home + Vector3.up * .5f, "Star shard");
-            // (it's up on the crates: from the floor beside them is close enough)
-            var d = shardMine.Home - p;
-            d.y = 0;
-            if (d.magnitude < 1.5f) scene = StartCoroutine(TakeShard(shardMine, Milestone.EighthShard, "THE EIGHTH SHARD!", "Eight of twelve. And there's an old lift at the end of the platform..."));
+            ThiefUpdate(p, s);
             return;
         }
         tutorial?.OfferMarker(At(LiftS, 0, 1.6f), "Lift");
@@ -809,6 +806,7 @@ internal sealed partial class Undertunnels
             rumble.Stop();
             liftCage.position = cage0;
             walker.Place(YardSpawn, Quaternion.Euler(0, 180f, 0), 0);
+            yardLift.RunOut();
         }, .45f, 1.6f, .6f);
         GameProgress.Reach(Milestone.MountainReached, YardSpawn, 180f);
         // and there it is: the mountain, and G.'s cave glowing green up on it

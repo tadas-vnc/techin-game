@@ -116,6 +116,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 
     // Gameplay one-shots scale by this so the Sound Effects slider/mute covers them; 1 = the default level.
     internal static float SfxVolume { get; private set; } = 1f;
+    internal static float MusicVolume { get; private set; } = 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void OpenAtStartup()
@@ -232,7 +233,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             if (caveMix > 0 && !caveMusic.isPlaying) { caveMusic.time = 0; caveMusic.Play(); }
             else if (caveMix <= 0 && caveMusic.isPlaying) caveMusic.Stop();
             caveMusic.mute = channel.mute;
-            caveMusic.volume = channel.volume * CaveMusicLevel * caveMix;
+            caveMusic.volume = channel.volume * CaveMusicLevel * caveMix * (1 - Undertunnels.ChaseMusic); // (the chase has its own)
             // loop before the track's own fade-out has gone to silence
             if (caveMusic.isPlaying && caveMusic.time >= Mathf.Min(CaveMusicLoopEnd, caveMusic.clip.length - .05f)) caveMusic.time = 0;
         }
@@ -277,7 +278,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         ornament.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
         ornament.raycastTarget = false;
         Rule(main, 39, 16, 100);
-        Label(main, "Title", "The Stolen\nStar", 0, 38, 535, 210, 91, Cream, serif);
+        TextFit.Shrink(Label(main, "Title", "The Stolen\nStar", 0, 38, 504, 210, 91, Cream, serif));
         Rule(main, 0, 263, 504);
         newGameButton = MenuButton(main, "New Game", 0, 293, 504, 64, true, StartNewGame);
         var loadButton = MenuButton(main, "Load Game", 0, 369, 504, 64, false, () => OpenSlots(false));
@@ -289,7 +290,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 
         settings = Panel(root, "Settings Menu", 652, 694);
         PanelBacking(settings, new Color(.041f, .067f, .11f, .98f));
-        Label(settings, "Heading", "Settings", 0, 14, 640, 95, 70, Cream, serif);
+        TextFit.Shrink(Label(settings, "Heading", "Settings", 0, 14, 570, 95, 70, Cream, serif));
         Rule(settings, 0, 116, 570);
         for (int i = 0; i < audioChannels.Length; i++)
             AudioRow(settings, i, 136 + i * 104);
@@ -384,6 +385,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     {
         SyncGameplayMusic();
         var sfx = audioChannels[2];
+        MusicVolume = audioChannels[0].mute ? 0 : audioChannels[0].volume / defaultVolumes[0];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
         if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Undertunnels.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);

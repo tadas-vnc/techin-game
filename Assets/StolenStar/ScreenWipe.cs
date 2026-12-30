@@ -52,20 +52,22 @@ internal sealed class ScreenWipe : MonoBehaviour
         text.blocksRaycasts = false;
         title = new GameObject("Title", typeof(RectTransform)).AddComponent<Text>();
         title.rectTransform.SetParent(textRect, false);
-        title.rectTransform.sizeDelta = new Vector2(1100, 110);
+        title.rectTransform.sizeDelta = new Vector2(1400, 110);
         title.rectTransform.anchoredPosition = new Vector2(0, 26);
         title.font = font;
         title.fontSize = 64;
         title.color = Cream;
         title.alignment = TextAnchor.MiddleCenter;
+        TextFit.Shrink(title);
         subtitle = new GameObject("Subtitle", typeof(RectTransform)).AddComponent<Text>();
         subtitle.rectTransform.SetParent(textRect, false);
-        subtitle.rectTransform.sizeDelta = new Vector2(1100, 50);
+        subtitle.rectTransform.sizeDelta = new Vector2(1400, 50);
         subtitle.rectTransform.anchoredPosition = new Vector2(0, -42);
         subtitle.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         subtitle.fontSize = 24;
         subtitle.color = Gold;
         subtitle.alignment = TextAnchor.MiddleCenter;
+        TextFit.Shrink(subtitle);
     }
 
     // The wipe covers the screen between x = from and x = to (0..1 of the width).

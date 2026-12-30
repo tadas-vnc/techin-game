@@ -97,6 +97,7 @@ internal sealed class HexSigns
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
+            TextFit.Shrink(text);
         }
 
         var sign = new Sign { post = post, look = look, plain = look.sharedMaterials };
@@ -231,7 +232,7 @@ internal sealed class HexSigns
         var shadow = t.gameObject.AddComponent<Outline>();
         shadow.effectColor = new Color(0, 0, 0, .75f);
         shadow.effectDistance = new Vector2(2, -2);
-        return t;
+        return TextFit.Shrink(t);
     }
 
     private void Confuse()

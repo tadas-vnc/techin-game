@@ -13,7 +13,8 @@ using UnityEngine.InputSystem;
 //   Snore Hollow    - Mumbles the yeti is asleep on shard 7: sneak in, take it, sneak out (the noise meter),
 //                     all at double speed until G.'s cursed clock is stopped (Undertunnels.Clock.cs),
 //   G.'s Express    - an old mine cart down G.'s rail line: jump the gaps and the coal, keep your head down under the
-//                     low beams, pick the right points at the junctions (shard 8 at the last stop),
+//                     low beams, pick the right points at the junctions (shard 8 at the last stop...
+//   The chase       - ...until somebody snatches it: run after them (Undertunnels.Chase.cs),
 // and an old lift up to daylight, beside Icy Mountain.
 //
 // Everything down here is built in code along one centre line (a run of straights and arcs, laid out from under
@@ -45,6 +46,10 @@ internal sealed partial class Undertunnels : MonoBehaviour
         new(40, 0),                              //   the second junction   432 .. 472
         new(25, 40), new(23, 0),                 //                         472 .. 520
         new(26, 0),                              // the last stop           520 .. 546
+        new(30, -55), new(26, 0), new(20, 40), new(16, 0), new(24, -70), new(20, 0), // the chase  546 .. 914
+        new(20, 40), new(16, 0), new(24, -55), new(26, 0), new(30, 40), new(20, 0),
+        new(20, -70), new(16, 0), new(20, 55), new(26, 0), new(14, 0),
+        new(26, 0),                              // the lift room           914 .. 940
     };
 
     // (s, value) keys, eased between.
@@ -53,23 +58,25 @@ internal sealed partial class Undertunnels : MonoBehaviour
         new(0, -40), new(46, -41), new(100, -41), new(152, -39.5f), new(204, -39.5f), new(226, -43), new(244, -43),
         new(270, -50), new(300, -50.5f), new(322, -49), new(362, -49), new(392, -55), new(412, -55), new(432, -53),
         new(472, -53), new(498, -58), new(546, -58),
+        new(600, -60), new(660, -64), new(700, -63), new(760, -68), new(820, -66), new(880, -70), new(940, -70),
     };
     private static readonly Vector2[] WidthKeys = // half widths
     {
         new(0, 1.9f), new(44, 1.9f), new(53, 13), new(88, 13), new(94, 2.6f), new(100, 2.2f), new(150, 2.2f), new(159, 11.5f),
         new(196, 11.5f), new(203, 2.2f), new(226, 2.2f), new(229, 3.6f), new(240, 3.6f), new(247, 2.9f), new(318, 2.9f),
         new(324, 6.5f), new(358, 6.5f), new(364, 2.9f), new(428, 2.9f), new(434, 6.5f), new(468, 6.5f), new(474, 2.9f),
-        new(518, 2.9f), new(522, 4.2f), new(546, 4.2f),
+        new(518, 2.9f), new(522, 4.2f), new(540, 4.2f), new(548, 3.1f), new(908, 3.1f), new(916, 4.6f), new(940, 4.6f),
     };
     private static readonly Vector2[] HeightKeys =
     {
         new(0, 3.3f), new(44, 3.3f), new(55, 11), new(86, 11), new(94, 3.6f), new(100, 3.4f), new(150, 3.6f), new(160, 9.5f),
         new(194, 9.5f), new(203, 3.4f), new(226, 3.4f), new(229, 4.2f), new(240, 4.2f), new(246, 4.4f), new(518, 4.4f),
-        new(522, 5), new(546, 5),
+        new(522, 5), new(542, 5), new(550, 4.2f), new(906, 4.2f), new(916, 5.2f), new(940, 5.2f),
     };
     private static readonly Vector2[] DepthKeys = // how far the rock goes on down below the floor (into the pits)
     {
-        new(0, 4), new(44, 4), new(52, 8), new(90, 8), new(96, 4), new(238, 4), new(246, 16), new(518, 16), new(522, 3), new(546, 3),
+        new(0, 4), new(44, 4), new(52, 8), new(90, 8), new(96, 4), new(238, 4), new(246, 16), new(518, 16), new(522, 3), new(540, 3),
+        new(552, 9), new(904, 9), new(912, 3), new(940, 3),
     };
 
     private const float Step = .5f;
@@ -187,7 +194,8 @@ internal sealed partial class Undertunnels : MonoBehaviour
         Milestone.SeventhShard => SpawnAt(ShardHollowS - 1.6f, ShardHollowU - .3f),
         Milestone.ClockFixed or Milestone.PhotoFound => SpawnAt(195.5f, 1f),
         Milestone.StationReached => SpawnAt(231f),
-        Milestone.EighthShard => SpawnAt(533f, -1f),
+        Milestone.EighthShard => SpawnAt(ChaseTo + 5, .6f),
+        Milestone.ShardStolen => SpawnAt(536.2f, -1f),
         _ => SpawnAt(2.5f),
     };
 
@@ -205,7 +213,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
         if (s < HollowTo) return "Snore Hollow";
         if (s < RideFrom) return "G.'s Express";
         if (s < RideTo) return "G.'s Express";
-        return "Last Stop";
+        return s < ChaseFrom ? "Last Stop" : s < ChaseTo ? "The Long Tunnel" : "The Old Lift";
     }
 
     // ---------- the stage ----------
@@ -243,7 +251,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
         Busy = false;
         caption.Hide();
         talk.Clear();
-        if (walker != null && !walker.enabled && riding) walker.enabled = true;
+        if (walker != null && !walker.enabled && (riding || chasing)) walker.enabled = true;
         RestoreHatch();
         RestoreGrotto();
         RestoreFrost();
@@ -252,6 +260,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
         RestoreClock();
         RestoreNotes();
         RestoreMine();
+        RestoreChase();
         RestoreYard();
         // A save made somewhere you can't stand (mid-ride, half way down a pit): back to its milestone's spot.
         if (walker == null) return;
@@ -295,6 +304,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
         BuildHollow();
         BuildClock();
         BuildMine();
+        BuildChase();
         BuildYard();
         BuildNotes();
     }
@@ -392,12 +402,12 @@ internal sealed partial class Undertunnels : MonoBehaviour
         var crystal = Bottomless(Paint("Grotto rock", new Color(.36f, .38f, .6f), .05f, -1, false, .09f));
         var frozen = Bottomless(Paint("Hollow rock", new Color(.55f, .62f, .74f), .05f, -1, false, .09f));
         var mine = Bottomless(Paint("Mine rock", new Color(.43f, .38f, .36f), .04f, -1, false, .055f));
-        var cuts = new[] { 0f, GrottoFrom - 2, GrottoTo, HollowFrom - 4, HollowTo, StationFrom, 300, 380, 460, RideTo, Length };
+        var cuts = new[] { 0f, GrottoFrom - 2, GrottoTo, HollowFrom - 4, HollowTo, StationFrom, 300, 380, 460, RideTo, ChaseFrom, FrostFrom, 730, FrostTo, 860, ChaseTo, Length };
         for (int c = 0; c < cuts.Length - 1; c++)
         {
             float a = cuts[c], b = cuts[c + 1];
             float mid = (a + b) / 2;
-            var m = mid > GrottoFrom - 3 && mid < GrottoTo ? crystal : mid > HollowFrom - 5 && mid < HollowTo ? frozen : mid > StationFrom ? mine : plain;
+            var m = mid > GrottoFrom - 3 && mid < GrottoTo ? crystal : mid > HollowFrom - 5 && mid < HollowTo || InFrost(mid) ? frozen : mid > StationFrom ? mine : plain;
             var mesh = WallMesh(a, b, c == 0, c == cuts.Length - 2);
             Solid("Tunnel rock " + c, mesh, m);
         }
@@ -406,13 +416,13 @@ internal sealed partial class Undertunnels : MonoBehaviour
         var hollowFloor = Paint("Hollow floor", new Color(.86f, .9f, .97f));
         var mineFloor = Paint("Mine floor", new Color(.5f, .45f, .42f));
         var edge = Bottomless(Paint("Floor edge", new Color(.3f, .32f, .4f), .05f, -1, false));
-        var fcuts = new[] { 0f, GrottoFrom - 2, 75, GrottoTo, HollowFrom - 4, HollowTo, StationFrom, RideFrom, RideTo, Length };
+        var fcuts = new[] { 0f, GrottoFrom - 2, 75, GrottoTo, HollowFrom - 4, HollowTo, StationFrom, RideFrom, RideTo, ChaseFrom, FrostFrom, FrostTo, ChaseTo, Length };
         for (int c = 0; c < fcuts.Length - 1; c++)
         {
             float a = fcuts[c], b = fcuts[c + 1];
             float mid = (a + b) / 2;
             if (mid > RideFrom && mid < RideTo) continue; // (the chasm under the rails: no floor)
-            var top = mid > GrottoFrom - 3 && mid < GrottoTo ? grottoFloor : mid > HollowFrom - 5 && mid < HollowTo ? hollowFloor : mid > StationFrom ? mineFloor : floorRock;
+            var top = mid > GrottoFrom - 3 && mid < GrottoTo ? grottoFloor : mid > HollowFrom - 5 && mid < HollowTo || InFrost(mid) ? hollowFloor : mid > StationFrom ? mineFloor : floorRock;
             var (floor, rim) = FloorMesh(a, b);
             Solid("Tunnel floor " + c, floor, top);
             if (rim != null) Solid("Floor edge " + c, rim, edge);
@@ -512,7 +522,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
     {
         if (s > RideFrom && s < RideTo) return false;
         foreach (var pit in Pits) if (s > pit.x && s < pit.y) return false;
-        if (s > ChasmFrom && s < ChasmTo) return false;
+        if (s > ChasmFrom && s < ChasmTo || InChasePit(s)) return false;
         foreach (var hole in HollowHoles) if (new Vector2(s - hole.x, u - hole.y).sqrMagnitude < hole.z * hole.z) return false;
         return true;
     }
@@ -626,6 +636,9 @@ internal sealed partial class Undertunnels : MonoBehaviour
         // the rail line, high on the walls
         for (float s = RideFrom + 6; s < RideTo; s += 13) { Lantern(s, side, 2.8f, 11f, 6f); side = -side; }
         Lantern(523, -1, 2.4f, 10f); Lantern(531, 1, 2.4f, 10f); Lantern(540, -1, 2.4f, 10f);
+        // the chase, and the lift room past it
+        for (float s = ChaseFrom + 4; s < ChaseTo - 4; s += 11) { Lantern(s, side, 2.5f, 11f, 6f); side = -side; }
+        Lantern(916, 1, 2.4f, 10f); Lantern(921, -1, 2.4f, 10f); Lantern(926, 1, 2.4f, 10f); Lantern(934, -1, 2.4f, 10f);
     }
 
     // ---------- every frame ----------
@@ -634,7 +647,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
     {
         if (walker == null) return;
         var p = walker.transform.position;
-        bool inside = riding || Inside(p);
+        bool inside = riding || chasing || Inside(p);
         SetInside(inside);
         UpdateSpeed(inside, p);
         float t = Time.time;
@@ -644,10 +657,12 @@ internal sealed partial class Undertunnels : MonoBehaviour
         AnimateHollow();
         AnimateClock();
         AnimateMine();
+        AnimateChase();
         if (Time.timeScale == 0) return;
         // (the noise meter only shows in Snore Hollow)
         if (meter.alpha > 0 && (!inside || !(Along(p, out _, out _) is float h && h > HollowFrom && h < HollowTo))) meter.alpha = Mathf.MoveTowards(meter.alpha, 0, Time.deltaTime * 3f);
         if (riding) { RideUpdate(); return; }
+        if (chasing) { ChaseUpdate(); return; }
         if (Busy || !walker.enabled) return;
         if (!inside)
         {
@@ -708,7 +723,7 @@ internal sealed partial class Undertunnels : MonoBehaviour
             RenderSettings.fog = true;
             RenderSettings.fogColor = Gloom;
             RenderSettings.fogStartDistance = Mathf.Lerp(5f, 10f, wide);
-            RenderSettings.fogEndDistance = Mathf.Lerp(38f, 60f, wide);
+            RenderSettings.fogEndDistance = Mathf.Lerp(s > ChaseFrom ? 55f : 38f, 60f, wide);
         }
         else Undarken();
     }
@@ -925,12 +940,13 @@ internal sealed partial class Undertunnels : MonoBehaviour
     private static bool InYard(Vector3 p) => p.x > Yard.xMin - .3f && p.x < Yard.xMax + .3f && p.z > Yard.yMin - .3f && p.z < Yard.yMax + .3f && p.y > -5f && p.y < 30f;
     public static Vector3 YardSpawn => new(LiftXZ.x, StageKit.Ground(LiftXZ.x, LiftXZ.y - 2.2f) + .05f, LiftXZ.y - 2.2f);
 
+    private GrinchLift yardLift;
+
     private void BuildYard()
     {
         SnowBanks.ClearSpruces(Rect.MinMaxRect(Yard.xMin - 3, Yard.yMin - 3, Yard.xMax + 3, Yard.yMax + 3), "G.'s lift yard");
         var wood = StageKit.Toon("Yard fence", new Color(.47f, .3f, .17f));
         var beam = StageKit.Toon("Headframe timber", new Color(.38f, .24f, .13f));
-        var iron = StageKit.Toon("Headframe iron", new Color(.25f, .25f, .28f));
         var inside = Yard.center;
         void Side(Vector2 a, Vector2 b)
         {
@@ -943,24 +959,22 @@ internal sealed partial class Undertunnels : MonoBehaviour
         Vector2 sw = new(Yard.xMin, Yard.yMin), se = new(Yard.xMax, Yard.yMin), nw = new(Yard.xMin, Yard.yMax), ne = new(Yard.xMax, Yard.yMax);
         Side(sw, se); Side(se, ne); Side(ne, nw); Side(nw, sw);
 
-        // the headframe over the shaft, and the lift cage at the top of it
+        // the lift tower over the shaft, with the cage at the top of it
         float g = StageKit.Ground(LiftXZ.x, LiftXZ.y);
         var top = new Vector3(LiftXZ.x, g, LiftXZ.y);
-        foreach (float x in new[] { -1.3f, 1.3f })
-            foreach (float z in new[] { -1.1f, 1.1f })
-            {
-                var leg = StageKit.Box(transform, "Headframe leg", top + new Vector3(x * .8f, 2.6f, z * .8f), new Vector3(.22f, 5.4f, .22f), beam);
-                leg.rotation = Quaternion.Euler(z * 6f, 0, -x * 5f);
-            }
-        StageKit.Box(transform, "Headframe beam", top + new Vector3(0, 5.2f, 0), new Vector3(2.6f, .25f, .3f), beam);
-        var wheel = StageKit.Prim(PrimitiveType.Cylinder, transform, "Sheave wheel", top + new Vector3(0, 5.55f, 0), new Vector3(1.3f, .06f, 1.3f), iron, Quaternion.Euler(90, 0, 0));
-        wheel.name = "Sheave wheel";
-        BuildCage(top, 180f, "Yard cage");
-        StageKit.Box(transform, "Cable", top + new Vector3(0, 4f, 0), new Vector3(.04f, 2.6f, .04f), iron);
-        var box = new GameObject("Cage (solid)").AddComponent<BoxCollider>();
+        yardLift = GrinchLift.Create(transform, "G.'s lift", top, 180f, false, m =>
+            m.name.StartsWith("Lift glow") ? StageKit.Glow("Lift lantern glow", new Color(1.9f, 1.25f, .55f)) : StageKit.Toon(m.name, m.GetColor("_BaseColor")));
+        var lamp = new GameObject("Lift lantern").AddComponent<Light>();
+        lamp.transform.SetParent(yardLift.transform, false);
+        lamp.transform.localPosition = new Vector3(-.98f, 2.2f, 1.75f);
+        lamp.type = LightType.Point;
+        lamp.color = new Color(1f, .74f, .4f);
+        lamp.range = 6f;
+        lamp.intensity = 1.1f;
+        var box = new GameObject("Lift (solid)").AddComponent<BoxCollider>();
         box.transform.SetParent(transform, false);
-        box.transform.position = top + new Vector3(0, 1.3f, .2f);
-        box.size = new Vector3(1.8f, 2.6f, 1.5f);
+        box.transform.position = top + new Vector3(0, 1.3f, .35f);
+        box.size = new Vector3(4.3f, 3.2f, 4f);
 
         // G.'s board on the south fence, facing into the yard
         var board = StageKit.Toon("Keep out board", new Color(.16f, .3f, .14f));
@@ -968,29 +982,6 @@ internal sealed partial class Undertunnels : MonoBehaviour
         float bg = StageKit.Ground(14, Yard.yMin + .6f);
         StageKit.Box(transform, "Keep out board", new Vector3(14, bg + 1.55f, Yard.yMin + .6f), new Vector3(3.9f, .9f, .08f), board);
         StageKit.Sign(transform, font, "ICY MOUNTAIN  ·  MY CAVE.\nKEEP OUT!   - G.", new Vector3(14, bg + 1.55f, Yard.yMin + .65f), Vector3.forward, 3.8f, .85f, 28, new Color(.75f, .95f, .55f));
-    }
-
-    // An iron lift cage, open on the front (yaw: the way the doorway faces).
-    private Transform BuildCage(Vector3 floor, float yaw, string name)
-    {
-        var iron = StageKit.Toon("Cage iron", new Color(.24f, .24f, .27f));
-        var deck = StageKit.Toon("Cage deck", new Color(.45f, .32f, .2f));
-        var cage = new GameObject(name).transform;
-        cage.SetParent(transform, false);
-        cage.SetPositionAndRotation(floor, Quaternion.Euler(0, yaw, 0));
-        StageKit.Part(PrimitiveType.Cube, cage, "Deck", new Vector3(0, .05f, 0), new Vector3(1.7f, .1f, 1.5f), deck);
-        StageKit.Part(PrimitiveType.Cube, cage, "Roof", new Vector3(0, 2.5f, 0), new Vector3(1.75f, .08f, 1.55f), iron);
-        for (int i = 0; i <= 6; i++)
-        {
-            float x = -.82f + i * .273f;
-            StageKit.Part(PrimitiveType.Cube, cage, "Bar", new Vector3(x, 1.27f, -.73f), new Vector3(.04f, 2.4f, .04f), iron);
-        }
-        foreach (float x in new[] { -.84f, .84f })
-            for (int i = 0; i <= 5; i++)
-                StageKit.Part(PrimitiveType.Cube, cage, "Bar", new Vector3(x, 1.27f, -.73f + i * .29f), new Vector3(.04f, 2.4f, .04f), iron);
-        foreach (float y in new[] { .9f, 1.8f })
-            StageKit.Part(PrimitiveType.Cube, cage, "Rail", new Vector3(0, y, -.73f), new Vector3(1.7f, .05f, .05f), iron);
-        return cage;
     }
 
     private void RestoreYard() { }

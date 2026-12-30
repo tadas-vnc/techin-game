@@ -408,6 +408,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
         Band(sr, new Vector2(760, 70));
         statusText = Label(sr, "Text", 32, Vector2.zero, new Color(1f, .96f, .86f));
         statusText.supportRichText = true;
+        statusText.rectTransform.sizeDelta = new Vector2(730, statusText.rectTransform.sizeDelta.y);
     }
 
     private void Band(RectTransform parent, Vector2 size)
@@ -425,7 +426,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
     {
         var t = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
         t.rectTransform.SetParent(parent, false);
-        t.rectTransform.sizeDelta = new Vector2(1460, size * 1.6f);
+        t.rectTransform.sizeDelta = new Vector2(1440, size * 1.6f);
         t.rectTransform.anchoredPosition = pos;
         t.font = font;
         t.fontSize = size;
@@ -435,7 +436,7 @@ internal sealed class TwinkleGlade : MonoBehaviour
         var o = t.gameObject.AddComponent<Outline>();
         o.effectColor = new Color(.1f, .04f, .02f, .85f);
         o.effectDistance = new Vector2(2, -2);
-        return t;
+        return TextFit.Shrink(t);
     }
 
     private void Caption(string title, string detail, float hold)

@@ -139,7 +139,7 @@ internal static class StageKit
         t.raycastTarget = false;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Overflow;
-        return t;
+        return TextFit.Shrink(t);
     }
 
     // ---------- UI ----------
@@ -190,7 +190,7 @@ internal static class StageKit
         t.supportRichText = true;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Overflow;
-        return t;
+        return TextFit.Shrink(t);
     }
 
     public static Outline Outlined(Text t)
