@@ -595,7 +595,10 @@ internal sealed partial class Undertunnels
     // ---------- loops ----------
 
     // A clip that was recorded too quietly, brought up so its loudest moment is at `peak`.
-    private static AudioClip Louder(string name, float peak)
+    // (the same, made once and kept in `kept`)
+    internal static AudioClip Louder(ref AudioClip kept, string name, float peak) => kept != null ? kept : kept = Louder(name, peak);
+
+    internal static AudioClip Louder(string name, float peak)
     {
         var clip = Resources.Load<AudioClip>(name);
         if (clip == null) return null;
@@ -615,7 +618,7 @@ internal sealed partial class Undertunnels
     }
 
     // An mp3 that loops without a hole in it: the silence at either end cut off, and its tail blended into its start.
-    private static AudioClip Seamless(string name, float peak = 0)
+    internal static AudioClip Seamless(string name, float peak = 0)
     {
         var clip = Resources.Load<AudioClip>(name);
         if (clip == null) return null;

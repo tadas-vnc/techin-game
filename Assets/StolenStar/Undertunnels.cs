@@ -957,7 +957,8 @@ internal sealed partial class Undertunnels : MonoBehaviour
             StageKit.Wall(transform, "Yard wall", a + n * .35f, b + n * .35f);
         }
         Vector2 sw = new(Yard.xMin, Yard.yMin), se = new(Yard.xMax, Yard.yMin), nw = new(Yard.xMin, Yard.yMax), ne = new(Yard.xMax, Yard.yMax);
-        Side(sw, se); Side(se, ne); Side(ne, nw); Side(nw, sw);
+        // (the south side has a gap where the way up the mountain begins: BaubleSlope.cs shuts it with bars)
+        Side(sw, new Vector2(10.5f, Yard.yMin)); Side(new Vector2(17.5f, Yard.yMin), se); Side(se, ne); Side(ne, nw); Side(nw, sw);
 
         // the lift tower over the shaft, with the cage at the top of it
         float g = StageKit.Ground(LiftXZ.x, LiftXZ.y);
@@ -976,12 +977,12 @@ internal sealed partial class Undertunnels : MonoBehaviour
         box.transform.position = top + new Vector3(0, 1.3f, .35f);
         box.size = new Vector3(4.3f, 3.2f, 4f);
 
-        // G.'s board on the south fence, facing into the yard
+        // G.'s board on the south fence, beside the gap, facing into the yard
         var board = StageKit.Toon("Keep out board", new Color(.16f, .3f, .14f));
-        foreach (float x in new[] { 12.2f, 15.8f }) StageKit.Box(transform, "Board post", new Vector3(x, StageKit.Ground(x, Yard.yMin + .6f) + .9f, Yard.yMin + .48f), new Vector3(.14f, 1.9f, .14f), beam);
-        float bg = StageKit.Ground(14, Yard.yMin + .6f);
-        StageKit.Box(transform, "Keep out board", new Vector3(14, bg + 1.55f, Yard.yMin + .6f), new Vector3(3.9f, .9f, .08f), board);
-        StageKit.Sign(transform, font, "ICY MOUNTAIN  ·  MY CAVE.\nKEEP OUT!   - G.", new Vector3(14, bg + 1.55f, Yard.yMin + .65f), Vector3.forward, 3.8f, .85f, 28, new Color(.75f, .95f, .55f));
+        foreach (float x in new[] { 6.5f, 10.1f }) StageKit.Box(transform, "Board post", new Vector3(x, StageKit.Ground(x, Yard.yMin + .6f) + .9f, Yard.yMin + .48f), new Vector3(.14f, 1.9f, .14f), beam);
+        float bg = StageKit.Ground(8.3f, Yard.yMin + .6f);
+        StageKit.Box(transform, "Keep out board", new Vector3(8.3f, bg + 1.55f, Yard.yMin + .6f), new Vector3(3.9f, .9f, .08f), board);
+        StageKit.Sign(transform, font, "ICY MOUNTAIN  ·  MY CAVE.\nKEEP OUT!   - G.", new Vector3(8.3f, bg + 1.55f, Yard.yMin + .65f), Vector3.forward, 3.8f, .85f, 28, new Color(.75f, .95f, .55f));
     }
 
     private void RestoreYard() { }
@@ -989,6 +990,6 @@ internal sealed partial class Undertunnels : MonoBehaviour
     private void YardUpdate(Vector3 p)
     {
         if (!InYard(p)) return;
-        tutorial?.OfferMarker(new Vector3(14, 46, -153), "G.'s cave");
+        if (!GameProgress.Has(Milestone.SlopeClimbed)) tutorial?.OfferMarker(IcyMountain.Cave + Vector3.up * 5f, "G.'s cave");
     }
 }

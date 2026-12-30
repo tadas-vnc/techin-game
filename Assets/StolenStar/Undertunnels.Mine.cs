@@ -812,11 +812,11 @@ internal sealed partial class Undertunnels
         // and there it is: the mountain, and G.'s cave glowing green up on it
         float pitch0 = walker.Pitch;
         var me = walker.transform.position;
-        var toCave = Quaternion.LookRotation(new Vector3(14 - me.x, 0, -153 - me.z));
+        var toCave = Quaternion.LookRotation(new Vector3(IcyMountain.X - me.x, 0, IcyMountain.CaveZ - me.z));
         for (float t = 0; t < 1; t += Time.deltaTime / 1.6f)
         {
             float e = Mathf.SmoothStep(0, 1, t);
-            walker.Place(me, Quaternion.Slerp(walker.transform.rotation, toCave, e), Mathf.Lerp(pitch0, -24f, e));
+            walker.Place(me, Quaternion.Slerp(walker.transform.rotation, toCave, e), Mathf.Lerp(pitch0, -17f, e));
             yield return null;
         }
         caption.Show("ICY MOUNTAIN", "Daylight! Eight shards of twelve... and up there, glowing green: G.'s cave.", 5f);

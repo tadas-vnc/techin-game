@@ -46,6 +46,12 @@ internal enum Milestone
     ShardStolen = 38,    // reached for the shard at the last stop, and a shadow snatched it: after him!
     EighthShard = 39,    // caught the thief (one of Santa's own elves) and took the shard back
     MountainReached = 40, // rode the old lift up to daylight, at the foot of Icy Mountain
+    SlopeStarted = 41,   // set off up Icy Mountain, and G. tipped his box of ornaments over (Bauble Slope)
+    SlopeClimbed = 42,   // made it up to the ledge outside G.'s cave (he froze the door shut, and dropped a shard)
+    NinthShard = 43,     // picked up the shard G. dropped on his doorstep
+    TenthShard = 44,     // took the shard half way along the Howling Ledge
+    SticksFound = 45,    // got the sticks and G.'s lighter at the end of the ledge
+    GateMelted = 46,     // lit a campfire by G.'s door and fanned it until the ice was gone
 }
 
 internal static class GameProgress
@@ -61,7 +67,7 @@ internal static class GameProgress
 
     public static bool Has(Milestone m) => Reached >= m;
 
-    public static int Shards => Reached >= Milestone.EighthShard ? 8 : Reached >= Milestone.SeventhShard ? 7 : Reached >= Milestone.SixthShard ? 6 : Reached >= Milestone.FifthShard ? 5 : Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
+    public static int Shards => Reached >= Milestone.TenthShard ? 10 : Reached >= Milestone.NinthShard ? 9 : Reached >= Milestone.EighthShard ? 8 : Reached >= Milestone.SeventhShard ? 7 : Reached >= Milestone.SixthShard ? 6 : Reached >= Milestone.FifthShard ? 5 : Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
 
     // True while Changed is being raised for a loaded save (nothing was just achieved).
     public static bool Restoring { get; private set; }
@@ -131,6 +137,8 @@ internal static class GameProgress
         new("Snore Hollow", Milestone.HollowEntered, Undertunnels.Spawn(Milestone.HollowEntered), Undertunnels.SpawnYaw(Milestone.HollowEntered), "Sneak the shard out of a sleeping yeti's lap - at double speed."),
         new("G.'s Express", Milestone.StationReached, Undertunnels.Spawn(Milestone.StationReached), Undertunnels.SpawnYaw(Milestone.StationReached), "Ride G.'s old mine cart to the foot of Icy Mountain."),
         new("The Thief", Milestone.ShardStolen, Undertunnels.Spawn(Milestone.ShardStolen), Undertunnels.SpawnYaw(Milestone.ShardStolen), "Chase the shadow that stole the eighth shard."),
+        new("Bauble Slope", Milestone.SlopeStarted, BaubleSlope.Start_, 180f, "Climb Icy Mountain under a hail of giant baubles."),
+        new("Howling Ledge", Milestone.NinthShard, HowlingLedge.StartAt, 90f, "A windy ledge, a long drop and a dog who likes boots."),
     };
 
     public static void Restore(Milestone m)
@@ -194,6 +202,12 @@ internal static class GameProgress
         Milestone.ShardStolen => "Last Stop",
         Milestone.EighthShard => "The Old Lift",
         Milestone.MountainReached => "Foot of Icy Mountain",
+        Milestone.SlopeStarted => "Bauble Slope",
+        Milestone.SlopeClimbed => "G.'s Doorstep",
+        Milestone.NinthShard => "G.'s Doorstep",
+        Milestone.TenthShard => "Howling Ledge",
+        Milestone.SticksFound => "End of the Howling Ledge",
+        Milestone.GateMelted => "G.'s Open Door",
         _ => "Workshop",
     };
 
@@ -201,6 +215,8 @@ internal static class GameProgress
     public static string PlaceAt(Vector3 p)
     {
         if (Undertunnels.PlaceAt(p) is string below) return below;
+        if (HowlingLedge.PlaceAt(p) is string ledge) return ledge;
+        if (BaubleSlope.PlaceAt(p) is string slope) return slope;
         if (PenguinPost.OnLedge(p)) return "G.'s Present Stash";
         if (PenguinPost.OverCreek(p) || PenguinPost.OnDock(p)) return "Tinsel Creek";
         if (PenguinPost.InPost(p) && p.z > 89.7f || p.x > -104.2f && p.x < -94.8f && p.z > 96.7f && p.z < 103.7f && p.y > -3f) return "Penguin Post";

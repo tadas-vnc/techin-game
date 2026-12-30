@@ -21,6 +21,7 @@ internal sealed class WorkshopWalker : MonoBehaviour
     private const float StepVolume = .6f;
     public float Pitch { get; private set; }
     public float SpeedMultiplier { get; set; } = 1f; // e.g. 0.5 while wading through powder snow
+    public float Hobble { get; set; } = 1f; // another one on top of that: hopping along without one of your boots
     public bool IsMoving { get; private set; }
     public bool Confused { get; set; }  // mouse look and WASD flipped (the Muddle Maze signs)
     public float Roll { get; set; }     // camera tilt in degrees, for woozy effects
@@ -153,7 +154,7 @@ internal sealed class WorkshopWalker : MonoBehaviour
         var before = transform.position;
         IsMoving = movement.sqrMagnitude > .01f;
         UpdateStamina(IsMoving && keys.leftShiftKey.isPressed || IsMoving && keys.rightShiftKey.isPressed);
-        float speed = 3.3f * SpeedMultiplier * (IsSprinting ? SprintMultiplier : 1f);
+        float speed = 3.3f * SpeedMultiplier * Hobble * (IsSprinting ? SprintMultiplier : 1f);
         var hit = body.Move((movement * speed + Vector3.up * verticalSpeed) * Time.deltaTime);
         if ((hit & CollisionFlags.Above) != 0 && verticalSpeed > 0) verticalSpeed = 0;
         if (standing && !jumping && !body.isGrounded) StickToSlope(before);

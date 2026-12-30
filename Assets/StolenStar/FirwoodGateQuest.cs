@@ -111,7 +111,13 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             int shards = GameProgress.Shards;
             string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
             float share = shards / (float)GameProgress.ShardTotal;
-            if (GameProgress.Has(Milestone.MountainReached)) return (count, "The way up Icy Mountain is snowed in... for now", share);
+            if (GameProgress.Has(Milestone.GateMelted)) return (count, "G.'s door is open... (to be continued)", share);
+            if (GameProgress.Has(Milestone.SticksFound)) return (count, "Take the sticks back and light a fire by G.'s door", share);
+            if (GameProgress.Has(Milestone.TenthShard)) return (count, "Follow the ledge to the end - find something to melt G.'s door", share);
+            if (GameProgress.Has(Milestone.NinthShard)) return (count, "G.'s door is frozen shut - follow the arrow in the snow", share);
+            if (GameProgress.Has(Milestone.SlopeClimbed) && HowlingLedge.ShardOut) return (count, "Pick up the shard G. dropped by his door", share);
+            if (GameProgress.Has(Milestone.SlopeStarted)) return (count, "Climb to G.'s cave - dodge the baubles and his laughter", share);
+            if (GameProgress.Has(Milestone.MountainReached)) return (count, "Head up Icy Mountain to G.'s cave", share);
             if (GameProgress.Has(Milestone.EighthShard)) return (count, "Ride the old lift up to daylight", share);
             if (GameProgress.Has(Milestone.ShardStolen)) return (count, "Catch the thief!", share);
             if (GameProgress.Has(Milestone.StationReached))
