@@ -1004,7 +1004,7 @@ internal sealed class HowlingLedge : MonoBehaviour
         GameProgress.Reach(Milestone.GateMelted, StartAt, 200f);
         SettleDog();
         Play("Ledge/Bark", .7f, .95f, dog.transform.position);
-        caption.Show("THE DOOR'S GONE!", "G.'s cave lies open. And Max? He just wanted somewhere warm to lie down. (To be continued...)", 6.5f);
+        caption.Show("THE DOOR'S GONE!", "G.'s cave lies open. And Max? He just wanted somewhere warm to lie down.", 6.5f);
         walker.enabled = true;
         Busy = false;
         scene = null;

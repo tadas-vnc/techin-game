@@ -394,7 +394,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     {
         var keys = Keyboard.current;
         bool paused = Time.timeScale == 0;
-        canvas.enabled = !paused || LetterOpen;
+        canvas.enabled = (!paused || LetterOpen) && !GrinchCave.Curtained;
         if (paused || keys == null) return;
 
         if (LetterOpen)

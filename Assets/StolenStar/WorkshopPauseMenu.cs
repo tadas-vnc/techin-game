@@ -220,7 +220,12 @@ internal sealed partial class WorkshopTitleMenu
         if (ground > float.NegativeInfinity) at.y = ground + .05f;
         var rotation = Quaternion.Euler(0, stage.yaw, 0);
         Store(SlotKey(slot), at, rotation, 4f, 0, true, stage.milestone, GameProgress.PlaceOf(stage.milestone));
-        StartCoroutine(EnterWorkshop(ReadSlot(slot)));
+        var start = ReadSlot(slot);
+        // (picking "Santa's Secret" plays the ending, though the slot itself holds the last round before it)
+        start.milestone = (int)stage.milestone;
+        start.position = at;
+        start.rotation = rotation;
+        StartCoroutine(EnterWorkshop(start));
     }
 
     private static void Select(Button button)
@@ -290,10 +295,15 @@ internal sealed partial class WorkshopTitleMenu
         Choice("Cancel", 2, ShowPause);
     }
 
+    // For the end of the story.
+    internal static void BackToTitle() => FindAnyObjectByType<WorkshopTitleMenu>()?.ReturnToTitle();
+
     private void ReturnToTitle()
     {
         switching = true;
         Time.timeScale = 1;
+        Cursor.lockState = CursorLockMode.None; // (the ending comes here straight from playing, with the mouse still captured)
+        Cursor.visible = true;
         PlayerPrefs.Save();
         SceneManager.sceneLoaded += TitleLoaded;
         SceneManager.LoadScene(gameObject.scene.name);
@@ -325,6 +335,13 @@ internal sealed partial class WorkshopTitleMenu
             if (save.version < 4 && save.milestone > (int)Milestone.FakeShard) save.milestone += 2; // already past the burrow
             if (save.version < 5 && save.milestone > (int)Milestone.SeventhShard) save.milestone += 2; // already past the clock
             if (save.version < 6 && save.milestone > (int)Milestone.StationReached) save.milestone += 1; // already past the thief
+            if (save.milestone > (int)GameProgress.LastPlayable) // a save from the ending: back to the last round against G.
+            {
+                save.milestone = (int)GameProgress.LastPlayable;
+                save.position = GrinchCave.Spawn(GameProgress.LastPlayable);
+                save.rotation = Quaternion.Euler(0, GrinchCave.SpawnYaw, 0);
+                save.place = GameProgress.PlaceOf(GameProgress.LastPlayable);
+            }
             return save;
         }
         catch (ArgumentException) { return null; }

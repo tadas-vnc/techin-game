@@ -273,7 +273,7 @@ internal sealed partial class Undertunnels
         var rng = new System.Random(51);
         var lines = new[]
         {
-            ("Fifty years ago. He had two printed:", 46), ("one for him, one for me.", 46), ("Mine still hangs in my cave.", 46),
+            ("Fifty years ago. He had two printed:", 46), ("one for him, one for me.", 46), ("Mine is in a box in my cave.", 46),
             ("This one I found out in the snow,", 46), ("the winter I was told not to come.", 46), ("So I made winter run twice as fast.   - G.", 44),
         };
         for (int i = 0; i < lines.Length; i++)

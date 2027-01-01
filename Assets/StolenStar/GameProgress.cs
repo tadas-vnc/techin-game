@@ -52,6 +52,12 @@ internal enum Milestone
     TenthShard = 44,     // took the shard half way along the Howling Ledge
     SticksFound = 45,    // got the sticks and G.'s lighter at the end of the ledge
     GateMelted = 46,     // lit a campfire by G.'s door and fanned it until the ice was gone
+    LairEntered = 47,    // stepped into G.'s cave (GrinchCave.cs)
+    EleventhShard = 48,  // pulled the shard out of the heart of G.'s Unwrapping Machine
+    PhotoShown = 49,     // got close enough to show G. the old photo, and he looked away
+    PhotoShownTwice = 50, // ...and a second time
+    TwelfthShard = 51,   // he took the photo, and handed over the last shard
+    ChristmasSaved = 52, // the star shines again: the end
 }
 
 internal static class GameProgress
@@ -65,9 +71,13 @@ internal static class GameProgress
     // Raised whenever the milestone changes (also on load), so objectives can refresh.
     public static event Action Changed;
 
+    // The last milestone with any playing left after it. From the twelfth shard on it's all ending, so nothing past
+    // here is saved: the newest save stays the last round against G.
+    public const Milestone LastPlayable = Milestone.PhotoShownTwice;
+
     public static bool Has(Milestone m) => Reached >= m;
 
-    public static int Shards => Reached >= Milestone.TenthShard ? 10 : Reached >= Milestone.NinthShard ? 9 : Reached >= Milestone.EighthShard ? 8 : Reached >= Milestone.SeventhShard ? 7 : Reached >= Milestone.SixthShard ? 6 : Reached >= Milestone.FifthShard ? 5 : Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
+    public static int Shards => Reached >= Milestone.TwelfthShard ? 12 : Reached >= Milestone.EleventhShard ? 11 : Reached >= Milestone.TenthShard ? 10 : Reached >= Milestone.NinthShard ? 9 : Reached >= Milestone.EighthShard ? 8 : Reached >= Milestone.SeventhShard ? 7 : Reached >= Milestone.SixthShard ? 6 : Reached >= Milestone.FifthShard ? 5 : Reached >= Milestone.FourthShard ? 4 : Reached >= Milestone.ThirdShard ? 3 : Reached >= Milestone.SecondShard ? 2 : Reached >= Milestone.FirstShard ? 1 : 0;
 
     // True while Changed is being raised for a loaded save (nothing was just achieved).
     public static bool Restoring { get; private set; }
@@ -139,6 +149,9 @@ internal static class GameProgress
         new("The Thief", Milestone.ShardStolen, Undertunnels.Spawn(Milestone.ShardStolen), Undertunnels.SpawnYaw(Milestone.ShardStolen), "Chase the shadow that stole the eighth shard."),
         new("Bauble Slope", Milestone.SlopeStarted, BaubleSlope.Start_, 180f, "Climb Icy Mountain under a hail of giant baubles."),
         new("Howling Ledge", Milestone.NinthShard, HowlingLedge.StartAt, 90f, "A windy ledge, a long drop and a dog who likes boots."),
+        new("G.'s Machine", Milestone.LairEntered, GrinchCave.Spawn(Milestone.LairEntered), GrinchCave.SpawnYaw, "Inside G.'s cave: belts, presses and a furnace."),
+        new("Face to Face", Milestone.EleventhShard, GrinchCave.Spawn(Milestone.EleventhShard), GrinchCave.SpawnYaw, "Get close enough to G. to show him the old photo."),
+        new("Santa's Secret", Milestone.TwelfthShard, GrinchCave.Spawn(Milestone.TwelfthShard), GrinchCave.SpawnYaw, "The old box, the letter, and how it all ends."),
     };
 
     public static void Restore(Milestone m)
@@ -156,7 +169,7 @@ internal static class GameProgress
         Reached = m;
         NoteFurthest(m);
         Changed?.Invoke();
-        Autosave?.Invoke(m, position, yaw);
+        if (m <= LastPlayable) Autosave?.Invoke(m, position, yaw);
     }
 
     // Label for an autosave made at a milestone.
@@ -208,12 +221,19 @@ internal static class GameProgress
         Milestone.TenthShard => "Howling Ledge",
         Milestone.SticksFound => "End of the Howling Ledge",
         Milestone.GateMelted => "G.'s Open Door",
+        Milestone.LairEntered => "G.'s Cave",
+        Milestone.EleventhShard => "G.'s Machine",
+        Milestone.PhotoShown => "G.'s Home",
+        Milestone.PhotoShownTwice => "G.'s Home",
+        Milestone.TwelfthShard => "Santa's Secret",
+        Milestone.ChristmasSaved => "Christmas is Saved!",
         _ => "Workshop",
     };
 
     // Label for a manual save, from where the player stands.
     public static string PlaceAt(Vector3 p)
     {
+        if (GrinchCave.PlaceAt(p) is string lair) return lair;
         if (Undertunnels.PlaceAt(p) is string below) return below;
         if (HowlingLedge.PlaceAt(p) is string ledge) return ledge;
         if (BaubleSlope.PlaceAt(p) is string slope) return slope;

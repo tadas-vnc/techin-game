@@ -5,6 +5,13 @@ using UnityEngine.UI;
 
 internal static class StarOpening
 {
+    // Six outer tips and six unevenly spaced interior fracture sites.
+    internal static readonly Vector2[] Sites = {
+        new(.04f,.76f), new(.66f,.39f), new(.54f,-.34f), new(-.04f,-.79f),
+        new(-.68f,-.39f), new(-.61f,.38f), new(-.21f,.15f), new(.04f,.28f),
+        new(.25f,.09f), new(.12f,-.23f), new(-.16f,-.32f), new(-.30f,-.07f)
+    };
+
     public static IEnumerator Play(Camera camera, AudioSource effects, GameObject menuCanvas, Font font)
     {
         var crack = Resources.Load<AudioClip>("TitleAudio/dragon-studio-glass-breaking-386153");
@@ -18,12 +25,7 @@ internal static class StarOpening
         camera.transform.rotation = shot;
         star.transform.rotation = shot;
 
-        // Six outer tips and six unevenly spaced interior fracture sites.
-        Vector2[] sites = {
-            new(.04f,.76f), new(.66f,.39f), new(.54f,-.34f), new(-.04f,-.79f),
-            new(-.68f,-.39f), new(-.61f,.38f), new(-.21f,.15f), new(.04f,.28f),
-            new(.25f,.09f), new(.12f,-.23f), new(-.16f,-.32f), new(-.30f,-.07f)
-        };
+        var sites = Sites;
         var parts = new Transform[sites.Length];
         var paths = new Vector3[sites.Length];
         var spin = new Vector3[sites.Length];
@@ -115,7 +117,7 @@ internal static class StarOpening
 
     // Clip each convex fan triangle against the site's perpendicular bisectors.
     // Shared cuts meet exactly in the intact, concave star silhouette.
-    private static Mesh CutShard(Vector2[] sites, int index)
+    internal static Mesh CutShard(Vector2[] sites, int index)
     {
         var vertices = new List<Vector3>();
         var triangles = new List<int>();

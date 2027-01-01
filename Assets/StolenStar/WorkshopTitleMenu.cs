@@ -98,6 +98,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private Undertunnels undertunnels;
     private BaubleSlope slope;
     private HowlingLedge ledge;
+    private GrinchCave lair;
     private ShardCounter shardCounter;
     private bool switching;
     private bool playing;
@@ -211,7 +212,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private bool Underground()
     {
         if (!playing || walker == null) return false;
-        return IcicleCaveStage.PlayerInCave || BatBurrow.InTunnel(walker.transform.position) || Undertunnels.PlayerInside;
+        return IcicleCaveStage.PlayerInCave || BatBurrow.InTunnel(walker.transform.position) || Undertunnels.PlayerInside || GrinchCave.PlayerInside;
     }
 
     private void StartGameplayMusic()
@@ -236,13 +237,13 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             if (caveMix > 0 && !caveMusic.isPlaying) { caveMusic.time = 0; caveMusic.Play(); }
             else if (caveMix <= 0 && caveMusic.isPlaying) caveMusic.Stop();
             caveMusic.mute = channel.mute;
-            caveMusic.volume = channel.volume * CaveMusicLevel * caveMix * (1 - Undertunnels.ChaseMusic); // (the chase has its own)
+            caveMusic.volume = channel.volume * CaveMusicLevel * caveMix * (1 - Undertunnels.ChaseMusic) * (1 - GrinchCave.Music); // (the chase has its own)
             // loop before the track's own fade-out has gone to silence
             if (caveMusic.isPlaying && caveMusic.time >= Mathf.Min(CaveMusicLoopEnd, caveMusic.clip.length - .05f)) caveMusic.time = 0;
         }
         else caveMix = 0; // (no cave track: the theme carries on)
         gameplayMusic.mute = channel.mute;
-        gameplayMusic.volume = channel.volume * GameplayMusicLevel * gameplayMusicFade * (1 - caveMix) * (1 - BaubleSlope.Music);
+        gameplayMusic.volume = channel.volume * GameplayMusicLevel * gameplayMusicFade * (1 - caveMix) * (1 - BaubleSlope.Music) * (1 - GrinchCave.Music);
         // Loop before the silent tail so the theme comes straight back in.
         float loopEnd = Mathf.Min(GameplayMusicLoopEnd, gameplayMusic.clip.length - .05f);
         if (gameplayMusic.time >= loopEnd) gameplayMusic.time = 0;
@@ -390,7 +391,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         var sfx = audioChannels[2];
         MusicVolume = audioChannels[0].mute ? 0 : audioChannels[0].volume / defaultVolumes[0];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Undertunnels.Busy || BaubleSlope.Busy || HowlingLedge.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Undertunnels.Busy || BaubleSlope.Busy || HowlingLedge.Busy || GrinchCave.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -503,6 +504,10 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             ledge = HowlingLedge.Begin(walker, gameCamera, serif, tutorial);
         else
             ledge.Restore();
+        if (lair == null)
+            lair = GrinchCave.Begin(walker, gameCamera, serif, tutorial);
+        else
+            lair.Restore();
         if (shardCounter == null)
             shardCounter = ShardCounter.Create(serif, sans);
         else

@@ -164,7 +164,7 @@ internal sealed class ShardCounter : MonoBehaviour
         anim = null;
     }
 
-    private void Update() => canvas.enabled = Time.timeScale != 0 && !WorkshopTutorial.LetterOpen;
+    private void Update() => canvas.enabled = Time.timeScale != 0 && !WorkshopTutorial.LetterOpen && !GrinchCave.Curtained;
 
     private void OnDestroy() => GameProgress.Changed -= OnProgress;
 }

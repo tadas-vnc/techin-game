@@ -111,7 +111,11 @@ internal sealed class FirwoodGateQuest : MonoBehaviour
             int shards = GameProgress.Shards;
             string count = $"STAR SHARDS  ·  {shards} / {GameProgress.ShardTotal}";
             float share = shards / (float)GameProgress.ShardTotal;
-            if (GameProgress.Has(Milestone.GateMelted)) return (count, "G.'s door is open... (to be continued)", share);
+            if (GameProgress.Has(Milestone.ChristmasSaved)) return (count, "Christmas is saved!", share);
+            if (GameProgress.Has(Milestone.TwelfthShard)) return (count, "Find out what's in the old box", share);
+            if (GameProgress.Has(Milestone.EleventhShard)) return (count, "Get close to G. and show him the old photo", share);
+            if (GameProgress.Has(Milestone.LairEntered)) return (count, "Get through G.'s machine to the star shard", share);
+            if (GameProgress.Has(Milestone.GateMelted)) return (count, "G.'s door is open - step inside", share);
             if (GameProgress.Has(Milestone.SticksFound)) return (count, "Take the sticks back and light a fire by G.'s door", share);
             if (GameProgress.Has(Milestone.TenthShard)) return (count, "Follow the ledge to the end - find something to melt G.'s door", share);
             if (GameProgress.Has(Milestone.NinthShard)) return (count, "G.'s door is frozen shut - follow the arrow in the snow", share);
