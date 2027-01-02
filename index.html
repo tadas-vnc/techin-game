@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>The Stolen Star</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0f1a; overflow: hidden; overscroll-behavior: none;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* (between a phone's notch and its rounded corners) */
+  #game { position: fixed; top: 0; left: env(safe-area-inset-left, 0px); height: 100%; outline: none; display: block; touch-action: none;
+    width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+  #turn { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    background: #0a0f1a; color: #fbf2de; font: 22px/1.4 Georgia, serif; text-align: center; }
+  #turn div { width: 96px; height: 54px; border: 4px solid #edc478; border-radius: 10px; }
+  @media (orientation: portrait) { body.touch #turn { display: flex; } }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 26px; background: radial-gradient(#16243a, #0a0f1a 70%); color: #fbf2de; font-family: Georgia, serif; text-align: center; }
+  #loading h1 { margin: 0; font-weight: normal; font-size: clamp(34px, 7vw, 68px); }
+  #track { width: min(420px, 70vw); height: 8px; border-radius: 4px; background: #33414f; overflow: hidden; }
+  #bar { width: 0; height: 100%; background: #edc478; transition: width .2s; }
+  #note { max-width: 560px; padding: 0 20px; font: 16px/1.5 Arial, sans-serif; color: #bfd2db; min-height: 3em; }
+  #hint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; background: rgba(9, 15, 26, .88);
+    color: #fbf2de; font: 20px/1.3 Arial, sans-serif; white-space: nowrap; pointer-events: none; display: none; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="hint"></div>
+<div id="turn"><div></div><span>Turn your phone sideways<br>Pasuk telefoną horizontaliai</span></div>
+<div id="loading">
+  <h1>The Stolen Star</h1>
+  <div id="track"><div id="bar"></div></div>
+  <div id="note"></div>
+</div>
+<script>
+  var canvas = document.getElementById("game"), loading = document.getElementById("loading"), note = document.getElementById("note");
+  // Fingers, or a mouse and keyboard? A phone starts with fingers; on a laptop with a touch screen it's whichever was used last.
+  var phone = matchMedia("(pointer: coarse)").matches, touch = phone, touchedAt = -1e9;
+  function setTouch(on) { touch = on; document.body.classList.toggle("touch", on); }
+  setTouch(phone);
+  window.addEventListener("touchstart", function () { touchedAt = performance.now(); if (!touch) setTouch(true); }, true);
+  window.addEventListener("keydown", function (e) { if (touch && e.isTrusted && !phone) setTouch(false); }, true);
+  window.addEventListener("pointermove", function (e) { if (touch && e.pointerType === "mouse" && performance.now() - touchedAt > 1000) setTouch(false); }, true);
+  // (or the browser would follow every touch with a made-up mouse click, and two lines of talk would go by at a time)
+  ["touchstart", "touchmove", "touchend"].forEach(function (k) { canvas.addEventListener(k, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); });
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  // An iPhone only lets a page make sound from the end of a tap, which the game itself doesn't listen for.
+  (function () {
+    var Real = window.AudioContext || window.webkitAudioContext, sounds = [];
+    if (!Real) return;
+    window.AudioContext = function (options) { var c = new Real(options); sounds.push(c); return c; };
+    window.AudioContext.prototype = Real.prototype;
+    window.addEventListener("touchend", function () { sounds.forEach(function (c) { if (c.state !== "running" && c.state !== "closed") c.resume().catch(function () {}); }); }, true);
+  })();
+  // The browser may refuse to hand over the mouse (right after Esc, say). That's no error: the next click asks again.
+  function aboutMouse(what) { return /pointer ?lock|exited the lock/i.test(String(what && what.message || what)); }
+  window.addEventListener("unhandledrejection", function (e) { if (aboutMouse(e.reason)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  function say(message, type) { if (type === "error") { note.textContent = message; loading.style.display = "flex"; } console.log(message); }
+
+  // The mouse and fullscreen, for the game (Assets/StolenStar/MouseGrab.cs). A browser only gives either on a click or a
+  // key press, and refuses the mouse for about a second after Esc. So: ask, ask again for as long as the last click
+  // counts, then at every click or key. If the player still has no mouse, a line on the screen tells them what to do.
+  window.page = (function () {
+    var hint = document.getElementById("hint");
+    var wanted = false, since = 0, asking = false, lettingGo = false, lost = false, lostAt = -1e9, again = 0;
+    var full = false, fullAt = -1e9;
+    function held() { return !!document.pointerLockElement; }
+    function clicked() { return !navigator.userActivation || navigator.userActivation.isActive; }
+    function ask() {
+      clearTimeout(again);
+      if (!wanted || asking || lettingGo || held() || !document.hasFocus()) return;
+      asking = true;
+      function answered() { asking = false; if (wanted && !held() && clicked()) again = setTimeout(ask, 250); }
+      try {
+        var r = canvas.requestPointerLock();
+        if (r && r.then) r.then(answered, answered); else setTimeout(answered, 250);
+      } catch (e) { answered(); }
+    }
+    function goFull() {
+      if (!full || document.fullscreenElement || !clicked()) return;
+      fullAt = performance.now();
+      var r = document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      // (where the browser allows it, Esc then comes to the game like any other key, and holding it down leaves fullscreen)
+      if (r && r.then) r.then(function () { if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(["Escape"]).catch(function () {}); }, function () { full = false; });
+    }
+    function input(e) {
+      if (!wanted || e.key === "Escape") return;
+      if (held()) goFull(); else ask();
+    }
+    ["mousedown", "mouseup", "keydown"].forEach(function (k) { window.addEventListener(k, input, true); });
+    document.addEventListener("pointerlockchange", function () {
+      if (held()) {
+        lettingGo = false;
+        hint.style.display = "none";
+        if (!wanted) { lettingGo = true; document.exitPointerLock(); } else goFull();
+        return;
+      }
+      since = performance.now();
+      if (lettingGo) { lettingGo = false; ask(); return; }            // (the game let go, and may want it back by now)
+      if (!wanted) return;
+      if (since - fullAt < 1000) { ask(); return; }                   // (going fullscreen took it)
+      lost = true;
+      lostAt = since;
+    });
+    document.addEventListener("fullscreenchange", function () {
+      // Esc in the middle of the game leaves fullscreen as well: then it comes back with the mouse. In a menu it's for good.
+      if (!document.fullscreenElement && !wanted && performance.now() - lostAt > 1500) full = false;
+    });
+    // A phone goes fullscreen at the first tap, where its browser can: the address bar takes too much of the screen.
+    window.addEventListener("touchend", function first() {
+      if (loading.style.display !== "none") return;
+      window.removeEventListener("touchend", first, true);
+      if (phone && document.fullscreenEnabled) { full = true; goFull(); }
+    }, true);
+    setInterval(function () {
+      var show = wanted && !held() && performance.now() - since > 700 && loading.style.display === "none";
+      hint.style.display = show ? "block" : "none";
+    }, 200);
+    return {
+      touch: function () { return touch; },
+      wantMouse: function (hold, text) {
+        hint.textContent = text;
+        lost = false;
+        if (hold && !wanted) since = performance.now();
+        wanted = hold;
+        if (hold) { ask(); if (held()) goFull(); }
+        else { clearTimeout(again); if (held() && !lettingGo) { lettingGo = true; document.exitPointerLock(); } }
+      },
+      mouseLost: function () { var was = lost; lost = false; return was; },
+      isFullscreen: function () { return full; },
+      setFullscreen: function (on) {
+        full = on;
+        if (on) goFull(); else if (document.fullscreenElement) document.exitFullscreen();
+      }
+    };
+  })();
+
+  var script = document.createElement("script");
+  script.src = "Build/Web.loader.js";
+  script.onerror = function () { note.textContent = "The game could not be loaded."; };
+  script.onload = function () {
+    createUnityInstance(canvas, {
+      // (a phone has far more pixels than it can fill in time)
+      devicePixelRatio: phone ? Math.min(window.devicePixelRatio || 1, 1.75) : undefined,
+      dataUrl: "Build/Web.data.unityweb",
+      frameworkUrl: "Build/Web.framework.js.unityweb",
+      codeUrl: "Build/Web.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "StolenStar",
+      productName: "The Stolen Star",
+      productVersion: "0.1.0",
+      showBanner: say,
+      autoSyncPersistentDataPath: true,
+      errorHandler: function (message) { console.error(message); return true; } // (never a pop-up in the middle of the game)
+    }, function (p) { document.getElementById("bar").style.width = 100 * p + "%"; })
+      .then(function (game) { window.game = game; loading.style.display = "none"; canvas.focus(); })
+      .catch(function (error) { note.textContent = String(error); });
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>
