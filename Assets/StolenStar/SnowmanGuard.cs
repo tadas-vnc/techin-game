@@ -332,8 +332,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
     {
         choosing = true;
         for (int i = 0; i < 3; i++) optionText[i].text = (i + 1) + ".   " + Loc.T(options[i]);
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        MouseGrab.Set(false);
         hintText.text = Loc.T("Pick an answer: 1 / 2 / 3, or click");
         hintText.color = Gold;
         yield return Fade(choices, 1, .2f);
@@ -375,8 +374,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
             optionBack[i].color = i == picked ? new Color(.16f, .3f, .46f, .96f) : new Color(.035f, .059f, .10f, .6f);
             optionText[i].color = i == picked ? Color.white : new Color(Cream.r, Cream.g, Cream.b, .5f);
         }
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        MouseGrab.Set(true);
         choosing = false;
         hintText.text = "";
         yield return new WaitForSeconds(.35f);
@@ -618,7 +616,7 @@ internal sealed class SnowmanGuard : MonoBehaviour
     // Back at his post (or gone for good once the burrow is cleared). Cancels any talk in progress.
     public void ResetGuard(bool cleared)
     {
-        if (choosing) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+        if (choosing) MouseGrab.Set(true);
         choosing = throwing = false;
         leaving = false;
         box.alpha = 0;

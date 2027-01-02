@@ -261,7 +261,12 @@ Shader "Stolen Star/Toon"
                 positionCS.z += 0.00002 * positionCS.w;
                 #endif
 
+                // (no outline: out past the far plane, which in a browser is at the other end of the depth range)
+                #if UNITY_REVERSED_Z
                 output.positionCS = pixels > 0.01 ? positionCS : float4(0, 0, -2, 1);
+                #else
+                output.positionCS = pixels > 0.01 ? positionCS : float4(0, 0, 2, 1);
+                #endif
                 output.fogFactor = ComputeFogFactor(positionCS.z);
                 output.down = input.color.r;
                 return output;

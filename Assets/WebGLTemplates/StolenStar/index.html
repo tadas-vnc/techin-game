@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{{ PRODUCT_NAME }}}</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0f1a; overflow: hidden; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 26px; background: radial-gradient(#16243a, #0a0f1a 70%); color: #fbf2de; font-family: Georgia, serif; text-align: center; }
+  #loading h1 { margin: 0; font-weight: normal; font-size: clamp(34px, 7vw, 68px); }
+  #track { width: min(420px, 70vw); height: 8px; border-radius: 4px; background: #33414f; overflow: hidden; }
+  #bar { width: 0; height: 100%; background: #edc478; transition: width .2s; }
+  #note { max-width: 560px; padding: 0 20px; font: 16px/1.5 Arial, sans-serif; color: #bfd2db; min-height: 3em; }
+  #hint { position: fixed; left: 50%; top: 62%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; background: rgba(9, 15, 26, .88);
+    color: #fbf2de; font: 20px/1.3 Arial, sans-serif; white-space: nowrap; pointer-events: none; display: none; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="hint"></div>
+<div id="loading">
+  <h1>{{{ PRODUCT_NAME }}}</h1>
+  <div id="track"><div id="bar"></div></div>
+  <div id="note"></div>
+</div>
+<script>
+  var canvas = document.getElementById("game"), loading = document.getElementById("loading"), note = document.getElementById("note");
+  var touch = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+  if (touch) note.textContent = "This game needs a keyboard and a mouse for now. / Šiam žaidimui kol kas reikia klaviatūros ir pelės.";
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  // The browser may refuse to hand over the mouse (right after Esc, say). That's no error: the next click asks again.
+  function aboutMouse(what) { return /pointer ?lock|exited the lock/i.test(String(what && what.message || what)); }
+  window.addEventListener("unhandledrejection", function (e) { if (aboutMouse(e.reason)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  function say(message, type) { if (type === "error") { note.textContent = message; loading.style.display = "flex"; } console.log(message); }
+
+  // The mouse and fullscreen, for the game (Assets/StolenStar/MouseGrab.cs). A browser only gives either on a click or a
+  // key press, and refuses the mouse for about a second after Esc. So: ask, ask again for as long as the last click
+  // counts, then at every click or key. If the player still has no mouse, a line on the screen tells them what to do.
+  window.page = (function () {
+    var hint = document.getElementById("hint");
+    var wanted = false, since = 0, asking = false, lettingGo = false, lost = false, lostAt = -1e9, again = 0;
+    var full = false, fullAt = -1e9;
+    function held() { return !!document.pointerLockElement; }
+    function clicked() { return !navigator.userActivation || navigator.userActivation.isActive; }
+    function ask() {
+      clearTimeout(again);
+      if (!wanted || asking || lettingGo || held() || !document.hasFocus()) return;
+      asking = true;
+      function answered() { asking = false; if (wanted && !held() && clicked()) again = setTimeout(ask, 250); }
+      try {
+        var r = canvas.requestPointerLock();
+        if (r && r.then) r.then(answered, answered); else setTimeout(answered, 250);
+      } catch (e) { answered(); }
+    }
+    function goFull() {
+      if (!full || document.fullscreenElement || !clicked()) return;
+      fullAt = performance.now();
+      var r = document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      // (where the browser allows it, Esc then comes to the game like any other key, and holding it down leaves fullscreen)
+      if (r && r.then) r.then(function () { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(["Escape"]).catch(function () {}); }, function () { full = false; });
+    }
+    function input(e) {
+      if (!wanted || e.key === "Escape") return;
+      if (held()) goFull(); else ask();
+    }
+    ["mousedown", "mouseup", "keydown"].forEach(function (k) { window.addEventListener(k, input, true); });
+    document.addEventListener("pointerlockchange", function () {
+      if (held()) {
+        lettingGo = false;
+        hint.style.display = "none";
+        if (!wanted) { lettingGo = true; document.exitPointerLock(); } else goFull();
+        return;
+      }
+      since = performance.now();
+      if (lettingGo) { lettingGo = false; ask(); return; }            // (the game let go, and may want it back by now)
+      if (!wanted) return;
+      if (since - fullAt < 1000) { ask(); return; }                   // (going fullscreen took it)
+      lost = true;
+      lostAt = since;
+    });
+    document.addEventListener("fullscreenchange", function () {
+      // Esc in the middle of the game leaves fullscreen as well: then it comes back with the mouse. In a menu it's for good.
+      if (!document.fullscreenElement && !wanted && performance.now() - lostAt > 1500) full = false;
+    });
+    setInterval(function () {
+      var show = wanted && !held() && performance.now() - since > 700 && loading.style.display === "none";
+      hint.style.display = show ? "block" : "none";
+    }, 200);
+    return {
+      wantMouse: function (hold, text) {
+        hint.textContent = text;
+        lost = false;
+        if (hold && !wanted) since = performance.now();
+        wanted = hold;
+        if (hold) { ask(); if (held()) goFull(); }
+        else { clearTimeout(again); if (held() && !lettingGo) { lettingGo = true; document.exitPointerLock(); } }
+      },
+      mouseLost: function () { var was = lost; lost = false; return was; },
+      isFullscreen: function () { return full; },
+      setFullscreen: function (on) {
+        full = on;
+        if (on) goFull(); else if (document.fullscreenElement) document.exitFullscreen();
+      }
+    };
+  })();
+
+  var script = document.createElement("script");
+  script.src = "Build/{{{ LOADER_FILENAME }}}";
+  script.onerror = function () { note.textContent = "The game could not be loaded."; };
+  script.onload = function () {
+    createUnityInstance(canvas, {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      showBanner: say,
+      autoSyncPersistentDataPath: true,
+      errorHandler: function (message) { console.error(message); return true; } // (never a pop-up in the middle of the game)
+    }, function (p) { document.getElementById("bar").style.width = 100 * p + "%"; })
+      .then(function (game) { window.game = game; loading.style.display = "none"; canvas.focus(); })
+      .catch(function (error) { note.textContent = String(error); });
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>

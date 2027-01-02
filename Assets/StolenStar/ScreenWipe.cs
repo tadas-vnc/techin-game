@@ -63,7 +63,7 @@ internal sealed class ScreenWipe : MonoBehaviour
         subtitle.rectTransform.SetParent(textRect, false);
         subtitle.rectTransform.sizeDelta = new Vector2(1400, 50);
         subtitle.rectTransform.anchoredPosition = new Vector2(0, -42);
-        subtitle.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        subtitle.font = GameFonts.Sans;
         subtitle.fontSize = 24;
         subtitle.color = Gold;
         subtitle.alignment = TextAnchor.MiddleCenter;

@@ -133,6 +133,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     {
         IcyMountain.Build();
         gameCamera = camera;
+        FarCull.Begin(camera);
         gameplayView = WorkshopTitleCameraPose.Read(camera);
         player = GameObject.Find("Player - Toy Repair Elf")?.transform;
         if (player != null)
@@ -153,8 +154,8 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             camera.fieldOfView = 43f;
         }
 
-        sans = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        serif = Font.CreateDynamicFontFromOSFont(new[] { "Georgia", "Liberation Serif", "Times New Roman" }, 80);
+        sans = GameFonts.Sans;
+        serif = GameFonts.Serif;
         if (serif == null)
             serif = sans;
         night = gameObject.AddComponent<WorkshopTitleNight>();
@@ -164,6 +165,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         buttonSprite = CreateButtonSprite();
         speakerOn = CreateSpeakerSprite(false);
         speakerOff = CreateSpeakerSprite(true);
+        SoundBank.Prepare();
         CreateAudio();
         CreateUI();
         SetSettingsOpen(false);
@@ -239,14 +241,14 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
             caveMusic.mute = channel.mute;
             caveMusic.volume = channel.volume * CaveMusicLevel * caveMix * (1 - Undertunnels.ChaseMusic) * (1 - GrinchCave.Music); // (the chase has its own)
             // loop before the track's own fade-out has gone to silence
-            if (caveMusic.isPlaying && caveMusic.time >= Mathf.Min(CaveMusicLoopEnd, caveMusic.clip.length - .05f)) caveMusic.time = 0;
+            if (caveMusic.isPlaying && caveMusic.clip.length > 1 && caveMusic.time >= Mathf.Min(CaveMusicLoopEnd, caveMusic.clip.length - .05f)) caveMusic.time = 0;
         }
         else caveMix = 0; // (no cave track: the theme carries on)
         gameplayMusic.mute = channel.mute;
         gameplayMusic.volume = channel.volume * GameplayMusicLevel * gameplayMusicFade * (1 - caveMix) * (1 - BaubleSlope.Music) * (1 - GrinchCave.Music);
         // Loop before the silent tail so the theme comes straight back in.
         float loopEnd = Mathf.Min(GameplayMusicLoopEnd, gameplayMusic.clip.length - .05f);
-        if (gameplayMusic.time >= loopEnd) gameplayMusic.time = 0;
+        if (loopEnd > 0 && gameplayMusic.time >= loopEnd) gameplayMusic.time = 0;
     }
 
     private void CreateUI()
@@ -288,7 +290,8 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         var loadButton = MenuButton(main, "Load Game", 0, 369, 504, 64, false, () => OpenSlots(false));
         loadButton.interactable = HasSave();
         settingsButton = MenuButton(main, "Settings", 0, 445, 504, 64, false, () => SetSettingsOpen(true));
-        MenuButton(main, "Exit", 0, 521, 504, 64, false, () => StartCoroutine(ExitAfterClick()));
+        if (Application.platform != RuntimePlatform.WebGLPlayer) // (a browser tab is closed, not quit)
+            MenuButton(main, "Exit", 0, 521, 504, 64, false, () => StartCoroutine(ExitAfterClick()));
         status = Label(main, "Save Status", loadButton.interactable ? "" : "No saved game yet.",
             3, 608, 490, 28, 18, Muted);
 
@@ -296,11 +299,23 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         PanelBacking(settings, new Color(.041f, .067f, .11f, .98f));
         TextFit.Shrink(Label(settings, "Heading", "Settings", 0, 14, 570, 95, 70, Cream, serif));
         Rule(settings, 0, 116, 570);
+        bool full = MouseGrab.CanFullscreen; // (one row more, in a browser)
         for (int i = 0; i < audioChannels.Length; i++)
-            AudioRow(settings, i, 136 + i * 104);
-        LanguageRow(settings, 452);
+            AudioRow(settings, i, full ? 130 + i * 90 : 136 + i * 104);
+        LanguageRow(settings, full ? 400 : 452);
+        if (full) FullscreenRow(settings, 506);
         settingsBackButton = MenuButton(settings, "Back", 0, 574, 570, 60, false, () => SetSettingsOpen(false));
     }
+
+    private void FullscreenRow(RectTransform parent, float y)
+    {
+        var label = Label(parent, "Fullscreen", "Fullscreen", 0, y, 270, 52, 25, Cream);
+        label.alignment = TextAnchor.MiddleLeft;
+        var button = MenuButton(parent, "Off", 292, y, 278, 52, false, () => MouseGrab.Fullscreen = !MouseGrab.Fullscreen, 24);
+        fullscreenText = button.GetComponentInChildren<Text>();
+    }
+
+    private Text fullscreenText;
 
     private void AudioRow(RectTransform parent, int index, float y)
     {
@@ -385,13 +400,24 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         Select(open ? settingsBackButton : newGameButton);
     }
 
+    private float ignoreEscape; // (in a browser: the Esc that let go of the mouse has already paused the game)
+
     private void Update()
     {
         SyncGameplayMusic();
+        if (fullscreenText != null && settings.gameObject.activeSelf)
+        {
+            string now = Loc.T(MouseGrab.Fullscreen ? "On" : "Off");
+            if (fullscreenText.text != now) fullscreenText.text = now;
+        }
         var sfx = audioChannels[2];
         MusicVolume = audioChannels[0].mute ? 0 : audioChannels[0].volume / defaultVolumes[0];
         SfxVolume = sfx.mute ? 0 : sfx.volume / defaultVolumes[2];
-        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Undertunnels.Busy || BaubleSlope.Busy || HowlingLedge.Busy || GrinchCave.Busy || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        bool lost = MouseGrab.JustLost();
+        if (lost) ignoreEscape = Time.unscaledTime + .4f;
+        if (switching || WorkshopTutorial.LetterOpen || FirwoodGateQuest.Busy || FirwoodTrailCourse.Busy || FrozenLakeStage.Busy || IcicleCaveStage.Busy || MuddleMazeStage.Busy || AscentStage.Busy || BatBurrow.Busy || FrostbitePath.Busy || SmogHollow.Busy || NeedlewoodStage.Busy || ShatterwaterStage.Busy || TwinkleGlade.Busy || PenguinPost.Busy || Undertunnels.Busy || BaubleSlope.Busy || HowlingLedge.Busy || GrinchCave.Busy) return;
+        if (lost && playing && dialog == null && !settings.gameObject.activeSelf) { ShowPause(); return; } // (Esc, or away to another tab)
+        if (Keyboard.current?.escapeKey.wasPressedThisFrame != true || Time.unscaledTime < ignoreEscape) return;
         if (settings.gameObject.activeSelf) SetSettingsOpen(false);
         else if (dialog != null) { if (pauseHome) ResumeGame(); else BackToMenu(); }
         else if (playing) ShowPause();
@@ -407,6 +433,8 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
     private IEnumerator EnterWorkshop(Checkpoint checkpoint)
     {
         switching = true;
+        MouseGrab.Early();
+        yield return SoundBank.Ready();
         ClearDialog();
         main.gameObject.SetActive(false);
         settings.gameObject.SetActive(false);

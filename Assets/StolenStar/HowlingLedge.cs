@@ -30,6 +30,7 @@ internal sealed class HowlingLedge : MonoBehaviour
     private const float FireS = -7f, FireU = 2.7f;
     private const float FanTime = 17f;                     // seconds of fanning to melt the door
     private const float Bootless = .6f;
+    private const float MouthS = 1.6f;                     // the ice across the start of it, until you've got the ninth
     private const float IceS = 80f;                        // the ice across the ledge, just past the tenth shard
 
     public static readonly Vector3 NinthAt = new(16.6f, IcyMountain.Height(-286.4f) + 1f, -286.4f);
@@ -46,9 +47,7 @@ internal sealed class HowlingLedge : MonoBehaviour
     private StarShard ninth, tenth;
     private LedgeDog dog;
     private Transform boot, sticks, lighter, held, fire, fireSticks, arrow;
-    private BoxCollider shut;               // nobody goes round the corner before they've got the ninth shard
-    private BoxCollider iceWall;
-    private readonly List<(Transform t, Vector3 at, Quaternion turn)> ice = new();
+    private Ice mouthIce, midIce;           // nobody goes round the corner without the ninth shard, or past the tenth
     private Light fireLight, bootGlow;
     private ParticleSystem flame, smoke, streaks, flurry, steam;
     private AudioSource howl, crackle;
@@ -59,7 +58,7 @@ internal sealed class HowlingLedge : MonoBehaviour
 
     private float windClock, calm, gust;    // windClock counts up from the start of a warning; below 0 it's calm
     private float still, melt, fan, limp, sniff, shake;
-    private bool bootGone, bootDown, metDog, toldWind, toldIce, dropping;
+    private bool bootGone, bootDown, metDog, toldWind, toldIce, toldMouth, dropping;
     private int fireStage;                  // 0 nothing, 1 sticks laid, 2 burning
     private float checkS;
     private Vector3 lastFeet;
@@ -68,6 +67,14 @@ internal sealed class HowlingLedge : MonoBehaviour
     private CanvasGroup bootHud, meltHud;
     private Image bootIcon;
     private RectTransform meltBar;
+
+    // A row of big crystals right across the path, held up by a star shard's cold light: take the shard and it shatters.
+    private sealed class Ice
+    {
+        public float s;
+        public BoxCollider solid;
+        public readonly List<(Transform t, Vector3 at, Quaternion turn)> parts = new();
+    }
 
     public static HowlingLedge Begin(WorkshopWalker walker, Camera eyes, Font font, WorkshopTutorial tutorial)
     {
@@ -151,7 +158,8 @@ internal sealed class HowlingLedge : MonoBehaviour
 
         BuildWalls();
         BuildRocksAndBridges();
-        BuildIce();
+        mouthIce = BuildIce(MouthS, 9);
+        midIce = BuildIce(IceS, 10);
         BuildFlags();
         BuildArrow();
         BuildCamp();
@@ -215,7 +223,6 @@ internal sealed class HowlingLedge : MonoBehaviour
             if (s < 14f || s > LedgePath.CampS + 1f) Side(-1);
         }
         Solid("Ledge end", LedgePath.At(LedgePath.Length - .6f, 0, 4f), new Vector3(13f, 14f, .4f), LedgePath.YawAt(LedgePath.Length));
-        shut = Solid("Ledge (shut)", LedgePath.At(1.5f, 0, 4f), new Vector3(7f, 14f, .4f), 90f);
     }
 
     private void BuildRocksAndBridges()
@@ -245,13 +252,14 @@ internal sealed class HowlingLedge : MonoBehaviour
         }
     }
 
-    // Big crystals of ice, wall to edge: nobody gets past the tenth shard without taking it.
-    private void BuildIce()
+    // Wall to edge at `at` along the path.
+    private Ice BuildIce(float at, int seed)
     {
+        var ice = new Ice { s = at };
         var paint = new[] { StageKit.Toon("Ledge ice", new Color(.58f, .84f, .96f)), StageKit.Toon("Ledge ice dark", new Color(.4f, .68f, .88f)) };
-        var rnd = new System.Random(10);
+        var rnd = new System.Random(seed);
         float R(float a, float b) => Mathf.Lerp(a, b, (float)rnd.NextDouble());
-        float half = LedgePath.Half(IceS);
+        float half = LedgePath.Half(at);
         for (int row = 0; row < 2; row++)
             for (float u = -half - .1f + row * .45f; u < half + 1.1f; u += .9f)
             {
@@ -276,18 +284,18 @@ internal sealed class HowlingLedge : MonoBehaviour
                 var go = new GameObject("Ice crystal");
                 go.transform.SetParent(transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = paint[(ice.Count + row) % 2];
-                go.transform.SetPositionAndRotation(LedgePath.At(IceS + row * .75f, u), Quaternion.Euler(R(-9f, 9f), R(0, 60f), R(-9f, 9f)));
-                ice.Add((go.transform, go.transform.position, go.transform.rotation));
+                go.AddComponent<MeshRenderer>().sharedMaterial = paint[(ice.parts.Count + row) % 2];
+                go.transform.SetPositionAndRotation(LedgePath.At(at + row * .75f, u), Quaternion.Euler(R(-9f, 9f), R(0, 60f), R(-9f, 9f)));
+                ice.parts.Add((go.transform, go.transform.position, go.transform.rotation));
             }
-        iceWall = Solid("Ledge ice", LedgePath.At(IceS + .3f, 0, 4f), new Vector3(half * 2 + 9f, 16f, 1.7f), LedgePath.YawAt(IceS));
+        ice.solid = Solid("Ledge ice", LedgePath.At(at + .3f, 0, 4f), new Vector3(half * 2 + (at < 3f ? 1.4f : 9f), 16f, 1.7f), LedgePath.YawAt(at));
+        return ice;
     }
 
-    private void ShowIce(bool there)
+    private static void ShowIce(Ice ice, bool there)
     {
-        iceWall.enabled = there;
-        dog.Limit = there ? IceS - 2f : LedgePath.Length;
-        foreach (var (t, at, turn) in ice)
+        ice.solid.enabled = there;
+        foreach (var (t, at, turn) in ice.parts)
         {
             t.SetPositionAndRotation(at, turn);
             t.localScale = Vector3.one;
@@ -295,27 +303,26 @@ internal sealed class HowlingLedge : MonoBehaviour
         }
     }
 
-    private IEnumerator BreakIce()
+    private IEnumerator BreakIce(Ice ice)
     {
-        iceWall.enabled = false;
-        dog.Limit = LedgePath.Length;
+        ice.solid.enabled = false;
         Play("Shatterwater/GateShatter", 1f);
         shake = Mathf.Max(shake, .5f);
-        for (int i = 0; i < ice.Count; i += 2) Snow(ice[i].at + Vector3.up * 1.2f, 14);
-        var away = LedgePath.Along(IceS);
+        for (int i = 0; i < ice.parts.Count; i += 2) Snow(ice.parts[i].at + Vector3.up * 1.2f, 14);
+        var away = LedgePath.Along(ice.s);
         for (float t = 0; t < 1.1f; t += Time.deltaTime)
         {
-            for (int i = 0; i < ice.Count; i++)
+            for (int i = 0; i < ice.parts.Count; i++)
             {
-                var (c, at, turn) = ice[i];
+                var (c, at, turn) = ice.parts[i];
                 float side = (i * 7 % 5 - 2) * .5f;
-                c.position = at + (away * (1.4f + side * .5f) + LedgePath.Out(IceS) * side) * t + Vector3.up * (2f * t - 6f * t * t);
+                c.position = at + (away * (1.4f + side * .5f) + LedgePath.Out(ice.s) * side) * t + Vector3.up * (2f * t - 6f * t * t);
                 c.rotation = Quaternion.AngleAxis((60f + 25f * (i % 4)) * t, Quaternion.Euler(0, 50f * i, 0) * Vector3.right) * turn;
                 c.localScale = Vector3.one * (1 - Mathf.Clamp01((t - .25f) / .8f));
             }
             yield return null;
         }
-        ShowIce(false);
+        ShowIce(ice, false);
     }
 
     // Pennants along the edge: they show the drop, and the wind.
@@ -600,9 +607,10 @@ internal sealed class HowlingLedge : MonoBehaviour
             found = GameProgress.Has(Milestone.SticksFound), melted = GameProgress.Has(Milestone.GateMelted);
         ninth.Restore(nine || !climbed);
         tenth.Restore(GameProgress.Has(Milestone.TenthShard));
-        shut.enabled = !nine;
-        ShowIce(!GameProgress.Has(Milestone.TenthShard));
-        toldIce = false;
+        ShowIce(mouthIce, !nine);
+        ShowIce(midIce, !GameProgress.Has(Milestone.TenthShard));
+        dog.Limit = GameProgress.Has(Milestone.TenthShard) ? LedgePath.Length : IceS - 2f;
+        toldIce = toldMouth = false;
         arrow.gameObject.SetActive(climbed);
         GiveBoot();
         dog.Vanish(9f);
@@ -729,6 +737,11 @@ internal sealed class HowlingLedge : MonoBehaviour
         {
             if (dropping) return;
             if (!bootGone) tutorial?.OfferMarker(NinthAt, "Star shard");
+            if (!toldMouth && s > MouthS - 3.4f)
+            {
+                toldMouth = true;
+                caption.Show("ICED OVER!", "The star shard's cold light is holding this ice up. Take the shard!", 4f);
+            }
             if (ninth.InReach(p, 1.3f))
                 scene = StartCoroutine(TakeShard(ninth, Milestone.NinthShard, StartAt, 90f, "THE NINTH SHARD!", "Nine of twelve! And somebody left an arrow in the snow, pointing round the mountain..."));
             return;
@@ -757,7 +770,12 @@ internal sealed class HowlingLedge : MonoBehaviour
         }
         if (!found)
         {
-            if (!GameProgress.Has(Milestone.TenthShard)) { if (!bootGone && s > 30f) tutorial?.OfferMarker(tenth.Home, "Star shard"); return; }
+            if (!GameProgress.Has(Milestone.TenthShard))
+            {
+                if (s < 5f) tutorial?.OfferMarker(LedgePath.At(MouthS + 5f, 0, 1.5f), "Follow the arrow");
+                else if (!bootGone && s > 30f) tutorial?.OfferMarker(tenth.Home, "Star shard");
+                return;
+            }
             if (!bootGone && s > LedgePath.CampS - 25f) tutorial?.OfferMarker(sticks.position + Vector3.up * .6f, "Sticks");
             if (Near(p, sticks.position, 2.1f))
             {
@@ -910,14 +928,31 @@ internal sealed class HowlingLedge : MonoBehaviour
         Play("PenguinPost/Golden", .5f);
         Play("Gate/KeyRestored", .8f);
         GameProgress.Reach(m, back, yaw);
-        shut.enabled = false;
         yield return shard.Take(eyes);
-        if (m == Milestone.TenthShard) StartCoroutine(BreakIce());
+        if (m == Milestone.NinthShard) yield return LookAtPath();
+        StartCoroutine(BreakIce(m == Milestone.NinthShard ? mouthIce : midIce));
+        if (m == Milestone.TenthShard) dog.Limit = LedgePath.Length;
         caption.Show(heading, line, 5f);
         Calm(5f);
         walker.enabled = true;
         Busy = false;
         scene = null;
+    }
+
+    // You take the ninth shard looking at the door, with the arrow and the way on out of sight to your left.
+    private IEnumerator LookAtPath()
+    {
+        var feet = walker.transform.position;
+        var d = LedgePath.At(MouthS, 0, .5f) - (feet + Vector3.up * 1.24f);
+        float yaw = walker.transform.eulerAngles.y, pitch = walker.Pitch;
+        float turn = Mathf.DeltaAngle(yaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg), down = Mathf.Clamp(-Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, 5f, 30f);
+        for (float t = 0; t < 1;)
+        {
+            t = Mathf.Min(1, t + Time.deltaTime / .9f);
+            float k = Mathf.SmoothStep(0, 1, t);
+            walker.Place(feet, Quaternion.Euler(0, yaw + turn * k, 0), Mathf.Lerp(pitch, down, k));
+            yield return null;
+        }
     }
 
     private void TakeSticks(float s)

@@ -688,7 +688,7 @@ internal sealed class BatBurrow : MonoBehaviour
         label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, 0);
         label.rectTransform.anchoredPosition = new Vector2(0, 36);
         label.rectTransform.sizeDelta = new Vector2(400, 26);
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = GameFonts.Sans;
         label.fontSize = 17;
         label.text = Loc.T("T O R C H");
         label.color = new Color(1f, .85f, .62f, .9f);

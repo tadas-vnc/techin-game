@@ -11,7 +11,7 @@ internal static class GrinchHandwriting
 
     public static Font Font(Font fallback)
     {
-        if (hand == null) hand = UnityEngine.Font.CreateDynamicFontFromOSFont(new[] { "Ink Free", "Segoe Print", "Comic Sans MS" }, 60);
+        if (hand == null) hand = GameFonts.Hand;
         return hand != null ? hand : fallback;
     }
 

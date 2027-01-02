@@ -125,8 +125,7 @@ internal sealed class WorkshopWalker : MonoBehaviour
     public void SetControl(bool active)
     {
         enabled = active;
-        Cursor.lockState = active ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !active;
+        MouseGrab.Set(active);
     }
 
     private void Update()

@@ -302,8 +302,7 @@ internal sealed partial class WorkshopTitleMenu
     {
         switching = true;
         Time.timeScale = 1;
-        Cursor.lockState = CursorLockMode.None; // (the ending comes here straight from playing, with the mouse still captured)
-        Cursor.visible = true;
+        MouseGrab.Set(false); // (the ending comes here straight from playing, with the mouse still captured)
         PlayerPrefs.Save();
         SceneManager.sceneLoaded += TitleLoaded;
         SceneManager.LoadScene(gameObject.scene.name);
