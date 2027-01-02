@@ -40,9 +40,34 @@ internal static partial class Loc
         cache.Clear();
     }
 
+    // Lines that name a key or the mouse, as they are on a touch screen.
+    private static readonly Dictionary<string, string> ByTouch = new()
+    {
+        ["Use W A S D to move"] = "Push the stick on the left to walk",
+        ["Move the mouse to look around"] = "Drag on the right side to look around",
+        ["Press Space to jump"] = "Tap the arrow button to jump",
+        ["Hold Shift while moving to sprint"] = "Push the stick out past its ring to sprint",
+        ["E  /  Esc   close"] = "Tap to close",
+        ["E   close"] = "Tap to close",
+        ["E   turn over  /  close"] = "Tap to turn over  /  close",
+        ["E   back to the title"] = "Tap to go back to the title",
+        ["E / click  >"] = "Tap  >",
+        ["Pick an answer: 1 / 2 / 3, or click"] = "Tap an answer",
+        ["SPACE to jump the gaps. A and D for the points."] = "JUMP the gaps. LEFT and RIGHT for the points.",
+        ["One beam of light, six crystal mirrors and G.'s ice door. E turns a mirror."] = "One beam of light, six crystal mirrors and G.'s ice door. The hand button turns a mirror.",
+        ["GAP! SPACE TO JUMP"] = "GAP! JUMP!",
+        ["POINTS AHEAD: A / D"] = "POINTS: LEFT / RIGHT",
+        ["SPACE jump   ·   W / S faster / slower   ·   A / D points"] = "Stick: up / down faster / slower   ·   left / right points",
+        ["E / SPACE  stop the hand   ·   Esc  step back"] = "Tap to stop the hand",
+        ["A / D  change lane   ·   SPACE  jump   ·   S  slide"] = "Swipe:  left / right  change lane   ·   up  jump   ·   down  slide",
+        ["Hold E by the fire to melt the door. But standing still is just what Max likes..."] = "Hold the hand button by the fire to melt the door. But standing still is just what Max likes...",
+    };
+
     public static string T(string english)
     {
-        if (string.IsNullOrEmpty(english) || !Lithuanian) return english;
+        if (string.IsNullOrEmpty(english)) return english;
+        if (TouchControls.On && ByTouch.TryGetValue(english, out var touch)) english = touch;
+        if (!Lithuanian) return english;
         if (cache.TryGetValue(english, out var known)) return known;
         Build();
         string result = null;

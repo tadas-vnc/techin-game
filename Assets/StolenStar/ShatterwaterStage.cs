@@ -591,6 +591,8 @@ internal sealed class ShatterwaterStage : MonoBehaviour
         PlaceFloes(0);
     }
 
+    private const float Far = 60f;
+
     private void PlaceFloes(float dt)
     {
         foreach (var f in floes)
@@ -839,6 +841,7 @@ internal sealed class ShatterwaterStage : MonoBehaviour
         Vector3 local = default;
         if (on != null) local = Quaternion.Inverse(on.t.rotation) * (p - on.t.position);
         clock += dt;
+        if (Inside(p.x, p.z) < -Far || p.y < -6f) return; // (nobody can see it drift from there; it catches up by the clock)
         PlaceFloes(dt);
         Physics.SyncTransforms();
         if (on != null) walker.Carry(on.t.position + on.t.rotation * local - p);

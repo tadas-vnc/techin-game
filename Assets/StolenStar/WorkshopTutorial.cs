@@ -18,6 +18,8 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
     public static bool LetterOpen { get; private set; }
+    // The "E  do this" prompt while it's showing (on a touch screen it can be tapped), or null.
+    public static RectTransform Prompt { get; private set; }
 
     // Once the tutorial is done, the top panel shows whatever objective this supplies
     // (label, text, progress 0..1 or negative for no bar).
@@ -71,6 +73,8 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     private Image markerIcon, markerArrow;
     private Text markerLabel;
     private RectTransform prompt;
+    private Text capText;
+    private Image capHand;
     private GameObject letterView;
     private CanvasGroup letterGroup;
     private RectTransform letterPaper;
@@ -209,23 +213,25 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         {
             case Step.Move:
                 instruction.text = Loc.T("Use W A S D to move");
+                if (TouchControls.On) break;
                 AddCap("W", Key.W, 44); AddCap("A", Key.A, 44); AddCap("S", Key.S, 44); AddCap("D", Key.D, 44);
                 break;
             case Step.Look:
                 instruction.text = Loc.T("Move the mouse to look around");
-                AddCap("MOUSE", Key.None, 96);
+                if (!TouchControls.On) AddCap("MOUSE", Key.None, 96);
                 break;
             case Step.Jump:
                 instruction.text = Loc.T("Press Space to jump");
-                AddCap("SPACE", Key.Space, 150);
+                if (!TouchControls.On) AddCap("SPACE", Key.Space, 150);
                 break;
             case Step.Sprint:
                 instruction.text = Loc.T("Hold Shift while moving to sprint");
+                if (TouchControls.On) break;
                 AddCap("SHIFT", Key.LeftShift, 96); AddCap("W", Key.W, 44);
                 break;
             case Step.FindLetter:
                 instruction.text = Loc.T("Read the note pinned to the door");
-                AddCap("E", Key.E, 44);
+                if (!TouchControls.On) AddCap("E", Key.E, 44);
                 break;
             case Step.Done:
                 instruction.text = Loc.T(Objective != null ? Objective().text : "Go through the gate to find the first shard");
@@ -289,8 +295,12 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         Stretch(bg.rectTransform, 0);
         var cap = Img(prompt, "E", Gold);
         Place(cap.rectTransform, 10, 8, 40, 40);
-        var capText = Txt(cap.rectTransform, "Label", "E", sans, 22, new Color(.10f, .14f, .17f), TextAnchor.MiddleCenter);
+        capText = Txt(cap.rectTransform, "Label", "E", sans, 22, new Color(.10f, .14f, .17f), TextAnchor.MiddleCenter);
         Stretch(capText.rectTransform, 0);
+        capHand = Img(cap.rectTransform, "Hand", new Color(.10f, .14f, .17f));
+        capHand.sprite = TouchControls.Hand();
+        capHand.type = Image.Type.Simple;
+        Stretch(capHand.rectTransform, -5);
         var label = promptLabel = Txt(prompt, "Label", "Read the letter", serif, 26, Cream, TextAnchor.MiddleLeft);
         Place(label.rectTransform, 64, 0, 260, 56);
         TextFit.Hug(label, prompt, 64 + 22);
@@ -490,6 +500,9 @@ internal sealed class WorkshopTutorial : MonoBehaviour
         bool show = !LetterOpen && Time.timeScale > 0;
         prompt.gameObject.SetActive(show && offeredPrompt != null);
         if (offeredPrompt != null) promptLabel.text = Loc.T(offeredPrompt);
+        Prompt = prompt.gameObject.activeSelf ? prompt : null;
+        capText.enabled = !TouchControls.On;
+        capHand.enabled = TouchControls.On;
         marker.gameObject.SetActive(show && markerOffered);
         if (show && markerOffered) PlaceMarker();
         offeredPrompt = null;
@@ -557,6 +570,7 @@ internal sealed class WorkshopTutorial : MonoBehaviour
     private void OnDestroy()
     {
         LetterOpen = false;
+        Prompt = null;
         if (note != null) note.SetPropertyBlock(null);
     }
 

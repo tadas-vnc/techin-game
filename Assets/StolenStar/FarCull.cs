@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // The whole journey is one place, so from most spots a dozen other stages are in the line of sight, behind hills and
 // walls. Windows draws them all without noticing; a browser can't. There, this leaves out what couldn't be seen anyway:
@@ -10,6 +11,7 @@ internal sealed class FarCull : MonoBehaviour
     private const float Tiny = .005f, Back = .0056f;    // size over distance: gone below the first, back above the second
     private const float Near = 45f;                     // (shafts and hatches: this close, both levels are drawn)
     private const int PerFrame = 500;
+    public static float Coarse = 1;                     // (on a slow phone, more goes: see EaseOff)
 
     private Camera eyes;
     private MeshRenderer[] all = { };
@@ -21,7 +23,9 @@ internal sealed class FarCull : MonoBehaviour
     {
         if (Application.platform != RuntimePlatform.WebGLPlayer) return;
         eyes.gameObject.AddComponent<FarCull>().eyes = eyes;
+        Merged.Begin(eyes);
         eyes.gameObject.AddComponent<LampLimit>();
+        eyes.gameObject.AddComponent<EaseOff>();
     }
 
     private void LateUpdate()
@@ -40,13 +44,15 @@ internal sealed class FarCull : MonoBehaviour
         {
             if (++next >= all.Length) next = 0;
             var r = all[next];
-            if (r == null) continue;
+            if (r == null || Merged.Has(r)) continue;
             bool off = r.forceRenderingOff, hide = Hide(r.bounds, at, off);
             if (hide != off) r.forceRenderingOff = hide;
         }
     }
 
-    private static bool Hide(Bounds b, Vector3 at, bool hidden)
+    private static bool Hide(Bounds b, Vector3 at, bool hidden) => Hide(b, b.extents.sqrMagnitude, at, hidden);
+
+    public static bool Hide(Bounds b, float size, Vector3 at, bool hidden)
     {
         float away = b.SqrDistance(at);
         if (at.y < -25f ? b.min.y > -15f : b.max.y < -25f)
@@ -54,8 +60,8 @@ internal sealed class FarCull : MonoBehaviour
             float dx = Mathf.Max(0, Mathf.Abs(b.center.x - at.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - at.z) - b.extents.z);
             if (dx * dx + dz * dz > Near * Near) return true;
         }
-        float least = hidden ? Back : Tiny;
-        return b.extents.sqrMagnitude < least * least * away;
+        float least = (hidden ? Back : Tiny) * Coarse;
+        return size < least * least * away;
     }
 }
 
@@ -158,5 +164,40 @@ internal sealed class LampLimit : MonoBehaviour
             l.light.enabled = true;
             l.changed = false;
         }
+    }
+}
+
+// For phones, which are anything from nearly as quick as a computer to ten times slower: while the picture comes too slowly,
+// take a bit of it away, in steps. Small things vanish sooner, shadows end nearer and then go, and the picture gets coarser.
+internal sealed class EaseOff : MonoBehaviour
+{
+    private const float Enough = 30f, Look = 4f;        // pictures a second; seconds to judge by
+
+    private UniversalRenderPipelineAsset look;
+    private float time, scale;
+    private int frames, step;
+
+    private void Start()
+    {
+        look = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (look == null) { enabled = false; return; }
+        scale = look.renderScale;
+        look.shadowDistance = Mathf.Min(look.shadowDistance, 32f);
+    }
+
+    private void Update()
+    {
+        if (!TouchControls.On || Time.timeScale == 0 || Time.unscaledDeltaTime > .5f) { time = frames = 0; return; } // (a pause, or something loading)
+        time += Time.unscaledDeltaTime;
+        frames++;
+        if (time < Look) return;
+        bool slow = frames / time < Enough;
+        time = frames = 0;
+        if (!slow || step >= 4) return;
+        step++;
+        FarCull.Coarse = 1 + .6f * step;
+        if (step == 2) look.shadowDistance = 16f;
+        if (step == 3) look.shadowDistance = 0;
+        if (step >= 2) look.renderScale = scale * (1 - .1f * (step - 1));
     }
 }

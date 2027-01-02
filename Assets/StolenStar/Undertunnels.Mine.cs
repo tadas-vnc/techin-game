@@ -90,6 +90,10 @@ internal sealed partial class Undertunnels
 
     private bool riding, crashing;
 
+    // (for the controls on a touch screen)
+    public static TouchControls.Mode? TouchMode => Instance == null ? null
+        : Instance.chasing ? TouchControls.Mode.Run : Instance.riding ? TouchControls.Mode.Ride : Instance.fixing ? TouchControls.Mode.Clock : null;
+
     // Off the cart at the end of the line (the objective changes to the shard).
     public bool AtLastStop => walker != null && PlayerInside && !riding && Along(walker.transform.position, out _, out _) > LastStop - 2f;
     private float rideS, rideV, hop, hopV, lookYaw, lookPitch, clackLeft;

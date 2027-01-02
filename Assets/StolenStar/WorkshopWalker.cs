@@ -149,6 +149,8 @@ internal sealed class WorkshopWalker : MonoBehaviour
             else if (JumpOverride != null && JumpOverride.Length > 0) PlayVaried(JumpOverride, ref lastJump, JumpOverrideVolume);
             else PlayVaried(jumps, ref lastJump, JumpVolume);
         }
+        if (TouchControls.On && TouchControls.Stick != Vector2.zero)
+            movement = (transform.right * TouchControls.Stick.x + transform.forward * TouchControls.Stick.y) * flip;
         verticalSpeed -= 17f * Time.deltaTime;
         var before = transform.position;
         IsMoving = movement.sqrMagnitude > .01f;

@@ -316,6 +316,7 @@ internal sealed class BaubleSlope : MonoBehaviour
             var f = go.AddComponent<MeshFilter>();
             f.sharedMesh = new Mesh { name = name };
             f.sharedMesh.MarkDynamic();
+            Merged.Reshaped.Add(f.sharedMesh);
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

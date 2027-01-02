@@ -13,9 +13,10 @@ internal static class MouseGrab
     {
         Wanted = hold;
 #if UNITY_WEBGL && !UNITY_EDITOR
-        StolenStarMouseWant(hold ? 1 : 0, Loc.T("Click to look around"));
+        StolenStarMouseWant(hold && !TouchControls.On ? 1 : 0, Loc.T("Click to look around"));
         if (hold) return; // (Unity hears of it when the page has got it: see JustLost)
 #endif
+        hold &= !TouchControls.On;
         Cursor.lockState = hold ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !hold;
     }
@@ -32,7 +33,7 @@ internal static class MouseGrab
     public static bool JustLost()
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
-        if (Wanted && StolenStarMouseHeld() != 0 && Cursor.lockState != CursorLockMode.Locked)
+        if (Wanted && !TouchControls.On && StolenStarMouseHeld() != 0 && Cursor.lockState != CursorLockMode.Locked)
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

@@ -88,6 +88,7 @@ internal sealed class NeedlewoodStage : MonoBehaviour
         public Vector3 foot;
         public float scale, radius, clock, ringTurn, tint, yaw;
         public TreeState state;
+        public bool shaken;
         public Renderer[] renderers;
         public Color[] baseColors;
         public readonly List<Needle> ring = new();
@@ -771,8 +772,13 @@ internal sealed class NeedlewoodStage : MonoBehaviour
 
     private void Tint(Tree tree, float k)
     {
-        if (Mathf.Abs(k - tree.tint) < .002f) return;
+        if (k == tree.tint || k > 0 && Mathf.Abs(k - tree.tint) < .002f) return;
         tree.tint = k;
+        if (k <= 0) // its own colours again
+        {
+            foreach (var r in tree.renderers) r.SetPropertyBlock(null);
+            return;
+        }
         for (int i = 0; i < tree.renderers.Length; i++)
         {
             tree.renderers[i].GetPropertyBlock(block);
@@ -821,6 +827,8 @@ internal sealed class NeedlewoodStage : MonoBehaviour
                     break;
             }
             float wobble = shiver > 0 ? Mathf.Sin(Time.time * 60f) * 1.5f * shiver : 0;
+            if (wobble == 0 && !tree.shaken) continue; // (left alone while it stands still, so that Merged can have it)
+            tree.shaken = wobble != 0;
             tree.t.localRotation = Quaternion.Euler(wobble, tree.yaw, wobble * .6f);
         }
     }

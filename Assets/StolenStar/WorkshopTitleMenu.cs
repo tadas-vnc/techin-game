@@ -131,6 +131,7 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
 
     private void Show(Camera camera)
     {
+        TouchControls.Begin(gameObject, TouchMode);
         IcyMountain.Build();
         gameCamera = camera;
         FarCull.Begin(camera);
@@ -398,6 +399,13 @@ internal sealed partial class WorkshopTitleMenu : MonoBehaviour
         if (!open && playing) { ShowPause(); return; }
         if (!open) PlayerPrefs.Save();
         Select(open ? settingsBackButton : newGameButton);
+    }
+
+    // What fingers do at the moment, on a touch screen. (The menus see to themselves.)
+    private TouchControls.Mode TouchMode()
+    {
+        if (switching || !playing || walker == null || menuCanvas.activeSelf || Time.timeScale == 0) return TouchControls.Mode.None;
+        return Undertunnels.TouchMode ?? (walker.enabled ? TouchControls.Mode.Walk : TouchControls.Mode.Tap);
     }
 
     private float ignoreEscape; // (in a browser: the Esc that let go of the mouse has already paused the game)
